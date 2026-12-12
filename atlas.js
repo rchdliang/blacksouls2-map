@@ -305,6 +305,34 @@ const doorLandmarks={
   '52/18/40':'介绍所南门','56/39/52':'回娼馆街的出口','69/42/5':'二楼右上角的门',
   '67/148/24':'助言旁的南口','68/40/28':'楼梯间的折返门','160/14/21':'输入密码后出现的门'
 };
+const heightLayers={
+  347:{ground:347,roof:409,kind:'ground',other:409,otherLabel:'屋顶层'},
+  409:{ground:347,roof:409,kind:'roof',other:347,otherLabel:'地面层'},
+  349:{ground:349,roof:410,kind:'ground',other:410,otherLabel:'屋顶层'},
+  410:{ground:349,roof:410,kind:'roof',other:349,otherLabel:'地面层'},
+};
+function switchHeightLayer(targetScene,targetDoorIndex=-1){
+  const cur=roomList[roomIndex];
+  if(cur===targetScene&&targetDoorIndex<0)return;
+  rememberView();
+  const savedCam=manualCamera?{scale:manualCamera.scale,center:[...manualCamera.center]}:null;
+  const inList=roomList.indexOf(targetScene);
+  if(!roomTarget&&inList>=0){
+    roomIndex=inList;doorVisit=null;arrival=null;
+  }else{
+    selectScenePlace(targetScene,null,selected);
+    setRooms(areaRooms(selected,targetScene),'',nameOf(selected),null);
+    roomIndex=roomList.indexOf(targetScene);
+  }
+  mainSurface='scene';sceneDetails=true;
+  render(true);
+  manualCamera=savedCam;
+  if(targetDoorIndex>=0&&features[targetDoorIndex]){
+    chosen=targetDoorIndex;chosenPoint=null;focusMap=false;
+    $('feature').value=String(chosen);updateFeature();
+  }
+  drawPlan();revealScene();
+}
 function localFeatures(id){
   const p=plans[id],result=[];
   for(const [doorIndex,[dest,x,y,tx,ty]] of p.ports.entries()){
@@ -354,6 +382,23 @@ function localFeatures(id){
     const name=npcs[personId].name,condition=npcCondition(site);
     result.push({k:'npc',x:site.x,y:site.y,personId,siteId,mapLabel:name,title:'NPC · '+name,
       desc:site.note+(condition?'　'+condition:''),senRestricted:!!site.rule&&!senAllows(site.rule)});
+  }
+  const layer=heightLayers[id];
+  if(layer){
+    const otherPlan=plans[layer.other];
+    for(const [otherDoorIndex,[dest,x,y,tx,ty]] of otherPlan.ports.entries()){
+      if(dest===id||result.some(f=>f.x===x&&f.y===y))continue;
+      const meta=otherPlan.doorInfo[otherDoorIndex];
+      const name=meta.label||roomNameAt(dest,tx,ty);
+      result.push({
+        k:'otherLayer',x,y,otherScene:layer.other,otherDoorIndex,
+        condition:'位于'+layer.otherLabel+' · 点击切层查看',
+        mapLabel:layer.otherLabel+' · '+name,
+        title:layer.otherLabel+'出口 · '+name,
+        desc:'此出口位于'+layer.otherLabel+'（'+otherPlan.n+'），与当前'+
+          (layer.kind==='ground'?'地面层':'屋顶层')+'共用同一街区画面，但无法从当前高度直接通过。点击切换至'+layer.otherLabel+'查看并进入。'
+      });
+    }
   }
   const names=new Map();for(const f of result){if(!names.has(f.title))names.set(f.title,[]);names.get(f.title).push(f);}
   for(const group of names.values())if(group.length>1){
@@ -551,6 +596,7 @@ function useMapFeature(index,point=null,explicit=false){
   sceneDetails=true;adjustMode();
   selectFeature(index,point);
   const f=activeFeature();
+  if(f?.k==='otherLayer'){switchHeightLayer(f.otherScene,f.otherDoorIndex);return;}
   if(f?.k==='fogReturn')return;
   if(f?.k==='control'&&guideAction(roomIndex)===f.control){openedMechanisms.add(f.control);navigateRoom(roomIndex+1,null,false);return;}
   if(f?.t&&f.t[0]!==roomList[roomIndex]){showFallLanding(f,false);return;}
@@ -676,6 +722,13 @@ function drawPlan(){
   if(p.fogReturn)paintFogBoundary(ctx,p.fogReturn,p.w,ox,oy,scale);
   ctx.restore();
   $('fogLegend').hidden=!p.fogReturn;
+  const layer=heightLayers[id];
+  $('layerLegend').hidden=!layer;
+  const ls=$('layerSwitch');ls.hidden=!layer;
+  if(layer){
+    ls.querySelector('[data-layer="ground"]').setAttribute('aria-pressed',String(layer.kind==='ground'));
+    ls.querySelector('[data-layer="roof"]').setAttribute('aria-pressed',String(layer.kind==='roof'));
+  }
   c.dataset.scene=id;c.dataset.ready=String(ready);$('artStatus').hidden=ready;
   $('artFit').setAttribute('aria-pressed',String(fitted));
   $('artTone').setAttribute('aria-pressed',String(!neutralArt));$('artTone').hidden=!p.tone;
@@ -692,7 +745,7 @@ function drawPlan(){
     }
     ctx.save();clipPart();paintWalkways(ctx,id,xy,scale,highlight);ctx.restore();
   }
-  const colors={port:'#345f80',inlet:'#44867a',boundary:'#345f80',fire:'#b46a2a',ring:'#ae4733',safe:'#367d62',chess:'#805768',site:'#427567',guideSite:'#966524',control:'#b77920',gateNote:'#bd874d',npc:'#744789',fogReturn:'#a33f35'};
+  const colors={port:'#345f80',inlet:'#44867a',boundary:'#345f80',fire:'#b46a2a',ring:'#ae4733',safe:'#367d62',chess:'#805768',site:'#427567',guideSite:'#966524',control:'#b77920',gateNote:'#bd874d',npc:'#744789',fogReturn:'#a33f35',otherLayer:'#566f87'};
   function mark(feat,active){
     if(!feat||feat.routeOnly||!isVisibleFeature(feat)||!markerEnabled(feat))return;const [x,y]=xy(feat.x,feat.y),size=Math.max(2.6,Math.min(6.5,scale*.72));
     ctx.fillStyle=colors[feat.k];ctx.strokeStyle='#fffdf2';ctx.lineWidth=1;
@@ -706,6 +759,10 @@ function drawPlan(){
       for(const [px,py] of feat.points){const [tx,ty]=xy(px,py);ctx.globalAlpha=active?1:.7;ctx.fillRect(tx-scale*.51,ty-scale*.45,scale*1.03,Math.max(2,scale*.9));}ctx.globalAlpha=1;
       ctx.beginPath();ctx.moveTo(x-size,y-size/2);ctx.lineTo(x+size,y-size/2);ctx.lineTo(x,y+size);ctx.closePath();ctx.fill();ctx.stroke();
     }else if(feat.k==='port'&&feat.allowed===false){ctx.fillStyle='#f3e9e4';ctx.fillRect(x-size,y-size,2*size,2*size);ctx.strokeStyle='#805768';ctx.strokeRect(x-size,y-size,2*size,2*size);ctx.beginPath();ctx.moveTo(x-size,y-size);ctx.lineTo(x+size,y+size);ctx.moveTo(x+size,y-size);ctx.lineTo(x-size,y+size);ctx.stroke();}
+    else if(feat.k==='otherLayer'){
+      ctx.save();ctx.fillStyle='rgba(219,228,236,.92)';ctx.strokeStyle='#4f6982';ctx.lineWidth=1.4;ctx.setLineDash([3,2]);
+      ctx.fillRect(x-size,y-size,2*size,2*size);ctx.strokeRect(x-size,y-size,2*size,2*size);ctx.restore();
+    }
     else if(feat.k==='port'||feat.k==='boundary'){if(feat.condition)ctx.fillStyle='#97642e';ctx.fillRect(x-size,y-size,2*size,2*size);ctx.strokeRect(x-size,y-size,2*size,2*size);}
     else{ctx.beginPath();ctx.arc(x,y,size,0,Math.PI*2);ctx.fill();ctx.stroke();}
     if(active){ctx.beginPath();ctx.strokeStyle='#512e3b';ctx.lineWidth=2;ctx.arc(x,y,size+4,0,Math.PI*2);ctx.stroke();}
@@ -740,12 +797,12 @@ function drawPlan(){
     let text=feat.k==='fire'?'篝火':feat.k==='port'?
       feat.mapLabel:feat.title;
     if(feat.t&&feat.mapLabel)text=feat.mapLabel;
-    if(feat.k==='boundary'||feat.k==='npc'||feat.k==='fogReturn')text=feat.mapLabel;
+    if(feat.k==='boundary'||feat.k==='npc'||feat.k==='fogReturn'||feat.k==='otherLayer')text=feat.mapLabel;
     if(id===5&&feat.dest===2)text=feat.x>57?'北区 · 东侧小路':'北区 · 主路';
     if(feat.k==='port'&&feat.allowed===false)text+=' ×';
     const [sx,sy]=xy(current&&f?f.x:feat.x,current&&f?f.y:feat.y);
     const bossDoor=activePart==='floor2'&&feat.x===42&&feat.y===5||activePart==='floor3'&&feat.x===30&&feat.y===44||activePart==='floor4'&&feat.dest===85;
-    labels.push({x:sx,y:sy,text,index,condition:feat.k==='ring'?null:feat.condition,inlet:feat.k==='inlet',door:feat.k==='port'||feat.k==='boundary',disabled:feat.allowed===false,fire:feat.k==='fire',ring:feat.k==='ring',priority:current?-1:bossDoor?0:feat.k==='port'||feat.k==='boundary'?1:feat.k==='inlet'?3:2});
+    labels.push({x:sx,y:sy,text,index,condition:feat.k==='ring'?null:feat.condition,inlet:feat.k==='inlet',door:feat.k==='port'||feat.k==='boundary',disabled:feat.allowed===false,fire:feat.k==='fire',ring:feat.k==='ring',otherLayer:feat.k==='otherLayer',priority:current?-1:bossDoor?0:feat.k==='port'||feat.k==='boundary'?1:feat.k==='inlet'?3:2});
   }
   labels.sort((a,b)=>a.priority-b.priority);
   const toolsBox=$('artFit').parentElement,reserved=[{x:0,y:h-toolsBox.offsetHeight-14,w:toolsBox.offsetWidth+14,h:toolsBox.offsetHeight+14}];
@@ -903,6 +960,11 @@ wsvg.onclick=e=>{if(!moved)pickNode(e);};wsvg.onkeydown=e=>{if(e.key==='Enter'||
 $('plus').onclick=()=>setZoom(zoom*1.35);$('minus').onclick=()=>setZoom(zoom/1.35);$('reset').onclick=()=>fit(null,false);
 function chooseRoom(value){const [n,key]=value.split(':');navigateRoom(+n,key||null);}
 $('room').onchange=e=>chooseRoom(e.target.value);$('roomPrev').onclick=()=>chooseRoom($('room').options[$('room').selectedIndex-1].value);$('roomNext').onclick=()=>chooseRoom($('room').options[$('room').selectedIndex+1].value);$('feature').onchange=e=>useMapFeature(+e.target.value,null,true);
+$('layerSwitch').onclick=e=>{
+  const b=e.target.closest('[data-layer]');if(!b)return;
+  const layer=heightLayers[roomList[roomIndex]];if(!layer)return;
+  switchHeightLayer(layer[b.dataset.layer]);
+};
 $('featureInfo').onclick=e=>{
   if(e.target.id==='locateFogReturn'){rememberView();manualCamera=null;focusMap=true;selectFeature(chosen);revealScene();return;}
   const others=e.target.closest('[data-npc-locations]');if(others){showSearch(npcs[+others.dataset.npcLocations].name,'npc');return;}

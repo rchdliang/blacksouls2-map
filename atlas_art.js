@@ -146,13 +146,16 @@ function paintPinLabels(ctx,items,w,h,reserved){
     }
     if(!box)continue;
     const {x,y}=box;used.push(box);hits.push(box);
-    ctx.strokeStyle='#e8dbaf';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(item.x,item.y);
+    ctx.strokeStyle=item.otherLayer?'#9fb2c4':'#e8dbaf';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(item.x,item.y);
     ctx.lineTo(Math.max(x,Math.min(x+tw,item.x)),Math.max(y,Math.min(y+th,item.y)));ctx.stroke();
-    ctx.fillStyle=item.disabled?'#e5d7df':item.inlet?'#d4e8dd':item.ring?'#ffd3bd':item.fire?'#f6ce80':'#f2e7cb';ctx.fillRect(x,y,tw,th);
-    ctx.strokeStyle='#3b3c31';ctx.strokeRect(x+.5,y+.5,tw-1,th-1);
-    ctx.fillStyle='#252c26';ctx.font=titleFont;let lineY=y+11;
+    ctx.fillStyle=item.disabled?'#e5d7df':item.otherLayer?'#e5edf4':item.inlet?'#d4e8dd':item.ring?'#ffd3bd':item.fire?'#f6ce80':'#f2e7cb';ctx.fillRect(x,y,tw,th);
+    ctx.strokeStyle=item.otherLayer?'#566f87':'#3b3c31';
+    if(item.otherLayer)ctx.setLineDash([3,2]);
+    ctx.strokeRect(x+.5,y+.5,tw-1,th-1);
+    if(item.otherLayer)ctx.setLineDash([]);
+    ctx.fillStyle=item.otherLayer?'#2e4152':'#252c26';ctx.font=titleFont;let lineY=y+11;
     for(const line of title){ctx.fillText(line,x+6,lineY);lineY+=14;}
-    ctx.font=noteFont;ctx.fillStyle=item.disabled?'#634157':'#70481c';
+    ctx.font=noteFont;ctx.fillStyle=item.disabled?'#634157':item.otherLayer?'#4c647a':'#70481c';
     for(const line of note){ctx.fillText(line,x+6,lineY);lineY+=14;}
   }
   ctx.restore();return hits;

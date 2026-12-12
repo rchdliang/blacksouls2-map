@@ -101,6 +101,11 @@ dialog{padding:20px;background:var(--paper);border:1px solid #949d87;border-radi
 
 #trailBook[open] #trailSummary{display:none}
 @media(max-width:640px){#trailGoals{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.layerSwitch{display:inline-flex;gap:3px;padding:2px;border:1px solid var(--line);border-radius:4px;background:#faf9ef;flex:none}
+.layerSwitch[hidden]{display:none}
+.layerSwitch button{padding:3px 9px;border:0;border-radius:3px;background:transparent;font-size:12px;color:#3b4d3f;cursor:pointer;white-space:nowrap}
+.layerSwitch button[aria-pressed=true]{background:#385545;color:#fffdf1}
+.block.otherLayerKey{background:#dbe4ec;border:1px dashed #4f6982;box-sizing:border-box}
 
 .publishLinks{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.publishLinks a{color:inherit}
 </style></head>
@@ -118,7 +123,7 @@ dialog{padding:20px;background:var(--paper);border:1px solid #949d87;border-radi
 <ol id="trailSteps" aria-label="逐步走法"></ol><p id="trailInstruction" aria-live="polite"></p>
 <div class="trailControls"><button class="quiet" id="trailPrev">← 上一步</button><button class="solid" id="trailLocate">在地图中查看</button><button class="quiet" id="trailNext">下一步 →</button></div>
 <div class="trailSources" id="trailSources"></div></section></div></details>
-<div id="sceneMount"><div id="sceneWorkspace"><div class="localTools"><div class="scenePicks"><label class="dockOnly">地点 <select id="dockPlace" aria-label="当前图页地点"></select></label><label>场景 <select id="room"></select></label></div><div class="roomArrows"><button id="roomPrev" aria-label="上一场景">←</button><button id="roomNext" aria-label="下一场景">→</button></div></div><p id="sceneCaption" aria-live="polite" hidden></p><div id="localGuide" hidden></div><div class="localSplit"><div id="planWrap"><canvas id="plan" tabindex="0" aria-label="游戏场景地图，可拖动或缩放，点出口标签查看去向"></canvas><div class="artTools" aria-label="场景地图工具"><button id="artPlus" aria-label="放大场景地图">＋</button><button id="artMinus" aria-label="缩小场景地图">−</button><button id="artFit" aria-pressed="true">适应</button><button id="artNative">原大</button><button id="artTone" aria-pressed="true" title="切换地图的游戏色调">游戏色调</button><button id="artRoads" aria-pressed="true">路线</button><button id="artMarks" aria-pressed="true">其他标记</button></div><span id="artStatus" role="status" hidden>正在载入场景图…</span></div></div><div class="legend"><span><i class="key walkKey"></i>共用步道</span><span id="fogLegend" hidden><i class="block fogKey"></i>雾区边界 · 踏入即送回</span><span><i class="block port"></i>出口</span><span><i class="block conditionalPort"></i>有通行条件</span><span><i class="block senPort"></i>当前不通</span><span><i class="block inletKey"></i>特殊落点</span><span><i class="block fire"></i>篝火</span><span><i class="block safe"></i>可直接跳</span><span><i class="block locked"></i>须戴戒指</span><span><i class="block gatePoint"></i>需开通</span><span><i class="block land"></i>选中落点</span></div></div></div><div class="mapFrame" id="mapFrame"><svg id="world" viewBox="0 0 940 600" role="group" aria-label="可交互的区域路线示意图"></svg><div class="zoom"><button id="plus" aria-label="放大地图">＋</button><button id="minus" aria-label="缩小地图">−</button></div></div>
+<div id="sceneMount"><div id="sceneWorkspace"><div class="localTools"><div class="scenePicks"><label class="dockOnly">地点 <select id="dockPlace" aria-label="当前图页地点"></select></label><label>场景 <select id="room"></select></label></div><div class="layerSwitch" id="layerSwitch" hidden role="group" aria-label="高度层切换"><button type="button" data-layer="ground">地面层</button><button type="button" data-layer="roof">屋顶层</button></div><div class="roomArrows"><button id="roomPrev" aria-label="上一场景">←</button><button id="roomNext" aria-label="下一场景">→</button></div></div><p id="sceneCaption" aria-live="polite" hidden></p><div id="localGuide" hidden></div><div class="localSplit"><div id="planWrap"><canvas id="plan" tabindex="0" aria-label="游戏场景地图，可拖动或缩放，点出口标签查看去向"></canvas><div class="artTools" aria-label="场景地图工具"><button id="artPlus" aria-label="放大场景地图">＋</button><button id="artMinus" aria-label="缩小场景地图">−</button><button id="artFit" aria-pressed="true">适应</button><button id="artNative">原大</button><button id="artTone" aria-pressed="true" title="切换地图的游戏色调">游戏色调</button><button id="artRoads" aria-pressed="true">路线</button><button id="artMarks" aria-pressed="true">其他标记</button></div><span id="artStatus" role="status" hidden>正在载入场景图…</span></div></div><div class="legend"><span><i class="key walkKey"></i>共用步道</span><span id="fogLegend" hidden><i class="block fogKey"></i>雾区边界 · 踏入即送回</span><span id="layerLegend" hidden><i class="block otherLayerKey"></i>另一高度层出口</span><span><i class="block port"></i>出口</span><span><i class="block conditionalPort"></i>有通行条件</span><span><i class="block senPort"></i>当前不通</span><span><i class="block inletKey"></i>特殊落点</span><span><i class="block fire"></i>篝火</span><span><i class="block safe"></i>可直接跳</span><span><i class="block locked"></i>须戴戒指</span><span><i class="block gatePoint"></i>需开通</span><span><i class="block land"></i>选中落点</span></div></div></div><div class="mapFrame" id="mapFrame"><svg id="world" viewBox="0 0 940 600" role="group" aria-label="可交互的区域路线示意图"></svg><div class="zoom"><button id="plus" aria-label="放大地图">＋</button><button id="minus" aria-label="缩小地图">−</button></div></div>
 <div class="legend" id="overviewLegend"><span><i class="key ordinary"></i>通路</span><span><i class="key special"></i>机关／交通</span><span><i class="key arrow"></i>单向</span><span><i class="key ringKey"></i>须戴戒指</span><span><i class="key senKey"></i>SEN 限行</span></div>
 </section><aside class="book" id="book"><div class="mode"><button id="placeMode" aria-pressed="true">地点手册</button><button id="detailsMode" aria-pressed="false">场景详情</button><button id="routeMode" aria-pressed="false">查两地路线</button></div><div id="inspector"></div><section id="sceneInfo" class="localSide" aria-label="场景详情" hidden><h3 id="roomHeading"></h3><div id="roomHint"></div><div id="doorVisit" aria-live="polite" hidden></div><label class="field">定位标记<select id="feature"></select></label><div id="featureInfo" aria-live="polite"></div><div id="localPathFields"></div><label class="senControl localSen">SEN 档位 <select id="localSen" aria-label="场景图 SEN 档位"><option value="" disabled hidden>请选择</option></select></label><div id="localStory"></div></section></aside></div>
 <footer><span>BLACK SOULS II · 中文路线地图</span><span class="publishLinks"><a href="https://github.com/rchdliang/blacksouls2-map">开源仓库</a><a href="https://rchdliang.github.io/blacksouls2-map/">在线地图</a><button id="aboutFoot">资料与收录范围 ↗</button></span></footer></main>
@@ -5193,13 +5198,16 @@ function paintPinLabels(ctx,items,w,h,reserved){
     }
     if(!box)continue;
     const {x,y}=box;used.push(box);hits.push(box);
-    ctx.strokeStyle='#e8dbaf';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(item.x,item.y);
+    ctx.strokeStyle=item.otherLayer?'#9fb2c4':'#e8dbaf';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(item.x,item.y);
     ctx.lineTo(Math.max(x,Math.min(x+tw,item.x)),Math.max(y,Math.min(y+th,item.y)));ctx.stroke();
-    ctx.fillStyle=item.disabled?'#e5d7df':item.inlet?'#d4e8dd':item.ring?'#ffd3bd':item.fire?'#f6ce80':'#f2e7cb';ctx.fillRect(x,y,tw,th);
-    ctx.strokeStyle='#3b3c31';ctx.strokeRect(x+.5,y+.5,tw-1,th-1);
-    ctx.fillStyle='#252c26';ctx.font=titleFont;let lineY=y+11;
+    ctx.fillStyle=item.disabled?'#e5d7df':item.otherLayer?'#e5edf4':item.inlet?'#d4e8dd':item.ring?'#ffd3bd':item.fire?'#f6ce80':'#f2e7cb';ctx.fillRect(x,y,tw,th);
+    ctx.strokeStyle=item.otherLayer?'#566f87':'#3b3c31';
+    if(item.otherLayer)ctx.setLineDash([3,2]);
+    ctx.strokeRect(x+.5,y+.5,tw-1,th-1);
+    if(item.otherLayer)ctx.setLineDash([]);
+    ctx.fillStyle=item.otherLayer?'#2e4152':'#252c26';ctx.font=titleFont;let lineY=y+11;
     for(const line of title){ctx.fillText(line,x+6,lineY);lineY+=14;}
-    ctx.font=noteFont;ctx.fillStyle=item.disabled?'#634157':'#70481c';
+    ctx.font=noteFont;ctx.fillStyle=item.disabled?'#634157':item.otherLayer?'#4c647a':'#70481c';
     for(const line of note){ctx.fillText(line,x+6,lineY);lineY+=14;}
   }
   ctx.restore();return hits;
@@ -5932,6 +5940,34 @@ const doorLandmarks={
   '52/18/40':'介绍所南门','56/39/52':'回娼馆街的出口','69/42/5':'二楼右上角的门',
   '67/148/24':'助言旁的南口','68/40/28':'楼梯间的折返门','160/14/21':'输入密码后出现的门'
 };
+const heightLayers={
+  347:{ground:347,roof:409,kind:'ground',other:409,otherLabel:'屋顶层'},
+  409:{ground:347,roof:409,kind:'roof',other:347,otherLabel:'地面层'},
+  349:{ground:349,roof:410,kind:'ground',other:410,otherLabel:'屋顶层'},
+  410:{ground:349,roof:410,kind:'roof',other:349,otherLabel:'地面层'},
+};
+function switchHeightLayer(targetScene,targetDoorIndex=-1){
+  const cur=roomList[roomIndex];
+  if(cur===targetScene&&targetDoorIndex<0)return;
+  rememberView();
+  const savedCam=manualCamera?{scale:manualCamera.scale,center:[...manualCamera.center]}:null;
+  const inList=roomList.indexOf(targetScene);
+  if(!roomTarget&&inList>=0){
+    roomIndex=inList;doorVisit=null;arrival=null;
+  }else{
+    selectScenePlace(targetScene,null,selected);
+    setRooms(areaRooms(selected,targetScene),'',nameOf(selected),null);
+    roomIndex=roomList.indexOf(targetScene);
+  }
+  mainSurface='scene';sceneDetails=true;
+  render(true);
+  manualCamera=savedCam;
+  if(targetDoorIndex>=0&&features[targetDoorIndex]){
+    chosen=targetDoorIndex;chosenPoint=null;focusMap=false;
+    $('feature').value=String(chosen);updateFeature();
+  }
+  drawPlan();revealScene();
+}
 function localFeatures(id){
   const p=plans[id],result=[];
   for(const [doorIndex,[dest,x,y,tx,ty]] of p.ports.entries()){
@@ -5981,6 +6017,23 @@ function localFeatures(id){
     const name=npcs[personId].name,condition=npcCondition(site);
     result.push({k:'npc',x:site.x,y:site.y,personId,siteId,mapLabel:name,title:'NPC · '+name,
       desc:site.note+(condition?'　'+condition:''),senRestricted:!!site.rule&&!senAllows(site.rule)});
+  }
+  const layer=heightLayers[id];
+  if(layer){
+    const otherPlan=plans[layer.other];
+    for(const [otherDoorIndex,[dest,x,y,tx,ty]] of otherPlan.ports.entries()){
+      if(dest===id||result.some(f=>f.x===x&&f.y===y))continue;
+      const meta=otherPlan.doorInfo[otherDoorIndex];
+      const name=meta.label||roomNameAt(dest,tx,ty);
+      result.push({
+        k:'otherLayer',x,y,otherScene:layer.other,otherDoorIndex,
+        condition:'位于'+layer.otherLabel+' · 点击切层查看',
+        mapLabel:layer.otherLabel+' · '+name,
+        title:layer.otherLabel+'出口 · '+name,
+        desc:'此出口位于'+layer.otherLabel+'（'+otherPlan.n+'），与当前'+
+          (layer.kind==='ground'?'地面层':'屋顶层')+'共用同一街区画面，但无法从当前高度直接通过。点击切换至'+layer.otherLabel+'查看并进入。'
+      });
+    }
   }
   const names=new Map();for(const f of result){if(!names.has(f.title))names.set(f.title,[]);names.get(f.title).push(f);}
   for(const group of names.values())if(group.length>1){
@@ -6178,6 +6231,7 @@ function useMapFeature(index,point=null,explicit=false){
   sceneDetails=true;adjustMode();
   selectFeature(index,point);
   const f=activeFeature();
+  if(f?.k==='otherLayer'){switchHeightLayer(f.otherScene,f.otherDoorIndex);return;}
   if(f?.k==='fogReturn')return;
   if(f?.k==='control'&&guideAction(roomIndex)===f.control){openedMechanisms.add(f.control);navigateRoom(roomIndex+1,null,false);return;}
   if(f?.t&&f.t[0]!==roomList[roomIndex]){showFallLanding(f,false);return;}
@@ -6303,6 +6357,13 @@ function drawPlan(){
   if(p.fogReturn)paintFogBoundary(ctx,p.fogReturn,p.w,ox,oy,scale);
   ctx.restore();
   $('fogLegend').hidden=!p.fogReturn;
+  const layer=heightLayers[id];
+  $('layerLegend').hidden=!layer;
+  const ls=$('layerSwitch');ls.hidden=!layer;
+  if(layer){
+    ls.querySelector('[data-layer="ground"]').setAttribute('aria-pressed',String(layer.kind==='ground'));
+    ls.querySelector('[data-layer="roof"]').setAttribute('aria-pressed',String(layer.kind==='roof'));
+  }
   c.dataset.scene=id;c.dataset.ready=String(ready);$('artStatus').hidden=ready;
   $('artFit').setAttribute('aria-pressed',String(fitted));
   $('artTone').setAttribute('aria-pressed',String(!neutralArt));$('artTone').hidden=!p.tone;
@@ -6319,7 +6380,7 @@ function drawPlan(){
     }
     ctx.save();clipPart();paintWalkways(ctx,id,xy,scale,highlight);ctx.restore();
   }
-  const colors={port:'#345f80',inlet:'#44867a',boundary:'#345f80',fire:'#b46a2a',ring:'#ae4733',safe:'#367d62',chess:'#805768',site:'#427567',guideSite:'#966524',control:'#b77920',gateNote:'#bd874d',npc:'#744789',fogReturn:'#a33f35'};
+  const colors={port:'#345f80',inlet:'#44867a',boundary:'#345f80',fire:'#b46a2a',ring:'#ae4733',safe:'#367d62',chess:'#805768',site:'#427567',guideSite:'#966524',control:'#b77920',gateNote:'#bd874d',npc:'#744789',fogReturn:'#a33f35',otherLayer:'#566f87'};
   function mark(feat,active){
     if(!feat||feat.routeOnly||!isVisibleFeature(feat)||!markerEnabled(feat))return;const [x,y]=xy(feat.x,feat.y),size=Math.max(2.6,Math.min(6.5,scale*.72));
     ctx.fillStyle=colors[feat.k];ctx.strokeStyle='#fffdf2';ctx.lineWidth=1;
@@ -6333,6 +6394,10 @@ function drawPlan(){
       for(const [px,py] of feat.points){const [tx,ty]=xy(px,py);ctx.globalAlpha=active?1:.7;ctx.fillRect(tx-scale*.51,ty-scale*.45,scale*1.03,Math.max(2,scale*.9));}ctx.globalAlpha=1;
       ctx.beginPath();ctx.moveTo(x-size,y-size/2);ctx.lineTo(x+size,y-size/2);ctx.lineTo(x,y+size);ctx.closePath();ctx.fill();ctx.stroke();
     }else if(feat.k==='port'&&feat.allowed===false){ctx.fillStyle='#f3e9e4';ctx.fillRect(x-size,y-size,2*size,2*size);ctx.strokeStyle='#805768';ctx.strokeRect(x-size,y-size,2*size,2*size);ctx.beginPath();ctx.moveTo(x-size,y-size);ctx.lineTo(x+size,y+size);ctx.moveTo(x+size,y-size);ctx.lineTo(x-size,y+size);ctx.stroke();}
+    else if(feat.k==='otherLayer'){
+      ctx.save();ctx.fillStyle='rgba(219,228,236,.92)';ctx.strokeStyle='#4f6982';ctx.lineWidth=1.4;ctx.setLineDash([3,2]);
+      ctx.fillRect(x-size,y-size,2*size,2*size);ctx.strokeRect(x-size,y-size,2*size,2*size);ctx.restore();
+    }
     else if(feat.k==='port'||feat.k==='boundary'){if(feat.condition)ctx.fillStyle='#97642e';ctx.fillRect(x-size,y-size,2*size,2*size);ctx.strokeRect(x-size,y-size,2*size,2*size);}
     else{ctx.beginPath();ctx.arc(x,y,size,0,Math.PI*2);ctx.fill();ctx.stroke();}
     if(active){ctx.beginPath();ctx.strokeStyle='#512e3b';ctx.lineWidth=2;ctx.arc(x,y,size+4,0,Math.PI*2);ctx.stroke();}
@@ -6367,12 +6432,12 @@ function drawPlan(){
     let text=feat.k==='fire'?'篝火':feat.k==='port'?
       feat.mapLabel:feat.title;
     if(feat.t&&feat.mapLabel)text=feat.mapLabel;
-    if(feat.k==='boundary'||feat.k==='npc'||feat.k==='fogReturn')text=feat.mapLabel;
+    if(feat.k==='boundary'||feat.k==='npc'||feat.k==='fogReturn'||feat.k==='otherLayer')text=feat.mapLabel;
     if(id===5&&feat.dest===2)text=feat.x>57?'北区 · 东侧小路':'北区 · 主路';
     if(feat.k==='port'&&feat.allowed===false)text+=' ×';
     const [sx,sy]=xy(current&&f?f.x:feat.x,current&&f?f.y:feat.y);
     const bossDoor=activePart==='floor2'&&feat.x===42&&feat.y===5||activePart==='floor3'&&feat.x===30&&feat.y===44||activePart==='floor4'&&feat.dest===85;
-    labels.push({x:sx,y:sy,text,index,condition:feat.k==='ring'?null:feat.condition,inlet:feat.k==='inlet',door:feat.k==='port'||feat.k==='boundary',disabled:feat.allowed===false,fire:feat.k==='fire',ring:feat.k==='ring',priority:current?-1:bossDoor?0:feat.k==='port'||feat.k==='boundary'?1:feat.k==='inlet'?3:2});
+    labels.push({x:sx,y:sy,text,index,condition:feat.k==='ring'?null:feat.condition,inlet:feat.k==='inlet',door:feat.k==='port'||feat.k==='boundary',disabled:feat.allowed===false,fire:feat.k==='fire',ring:feat.k==='ring',otherLayer:feat.k==='otherLayer',priority:current?-1:bossDoor?0:feat.k==='port'||feat.k==='boundary'?1:feat.k==='inlet'?3:2});
   }
   labels.sort((a,b)=>a.priority-b.priority);
   const toolsBox=$('artFit').parentElement,reserved=[{x:0,y:h-toolsBox.offsetHeight-14,w:toolsBox.offsetWidth+14,h:toolsBox.offsetHeight+14}];
@@ -6530,6 +6595,11 @@ wsvg.onclick=e=>{if(!moved)pickNode(e);};wsvg.onkeydown=e=>{if(e.key==='Enter'||
 $('plus').onclick=()=>setZoom(zoom*1.35);$('minus').onclick=()=>setZoom(zoom/1.35);$('reset').onclick=()=>fit(null,false);
 function chooseRoom(value){const [n,key]=value.split(':');navigateRoom(+n,key||null);}
 $('room').onchange=e=>chooseRoom(e.target.value);$('roomPrev').onclick=()=>chooseRoom($('room').options[$('room').selectedIndex-1].value);$('roomNext').onclick=()=>chooseRoom($('room').options[$('room').selectedIndex+1].value);$('feature').onchange=e=>useMapFeature(+e.target.value,null,true);
+$('layerSwitch').onclick=e=>{
+  const b=e.target.closest('[data-layer]');if(!b)return;
+  const layer=heightLayers[roomList[roomIndex]];if(!layer)return;
+  switchHeightLayer(layer[b.dataset.layer]);
+};
 $('featureInfo').onclick=e=>{
   if(e.target.id==='locateFogReturn'){rememberView();manualCamera=null;focusMap=true;selectFeature(chosen);revealScene();return;}
   const others=e.target.closest('[data-npc-locations]');if(others){showSearch(npcs[+others.dataset.npcLocations].name,'npc');return;}

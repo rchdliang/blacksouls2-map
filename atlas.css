@@ -100,5 +100,10 @@ dialog{padding:20px;background:var(--paper);border:1px solid #949d87;border-radi
 
 #trailBook[open] #trailSummary{display:none}
 @media(max-width:640px){#trailGoals{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.layerSwitch{display:inline-flex;gap:3px;padding:2px;border:1px solid var(--line);border-radius:4px;background:#faf9ef;flex:none}
+.layerSwitch[hidden]{display:none}
+.layerSwitch button{padding:3px 9px;border:0;border-radius:3px;background:transparent;font-size:12px;color:#3b4d3f;cursor:pointer;white-space:nowrap}
+.layerSwitch button[aria-pressed=true]{background:#385545;color:#fffdf1}
+.block.otherLayerKey{background:#dbe4ec;border:1px dashed #4f6982;box-sizing:border-box}
 
 .publishLinks{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.publishLinks a{color:inherit}
