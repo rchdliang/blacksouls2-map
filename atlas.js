@@ -9,7 +9,7 @@ const $=id=>document.getElementById(id);
 const nameOf=id=>places[id]?.name||plans[id]?.n||String(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const kindNames={walk:'步行',gate:'门与机关',one:'单向',lift:'升降机',ride:'乘船',ring:'须戴戒指',safe:'可直接跳',event:'特殊通路',fire:'篝火传送'};
-const alias={38:'孢子之森 孢子森林',53:'兔子洞篝火 红门',156:'无尽茶会 茶会',24:'时钟塔 钟楼 病态时钟塔',5:'路德维希市区 市街西区 鲁特维奇',6:'迷雾公园 柴郡猫戒指',9:'牛津大学',82:'无限食物 胃袋 食道 食殖器官 肠内 南瓜',304:'雪国 DLC3',130:'坦尼尔大桥',58:'道奇森大桥',347:'白城',350:'琳达梅尔 黑骑士',357:'格尔达 凯伊 雪人',359:'卡纳奇 暗门',27:'假海龟餐厅',159:'透明道路',34:'里彭大教堂 书架',561:'落差 下水道底部',37:'血池 瀑布',370:'血瀑布',151:'废弃娼馆',14:'幽灵船'};
+const alias={12:'魔女之家 魔女之家的残骸 多萝茜 医院',38:'孢子之森 孢子森林',53:'兔子洞篝火 红门',156:'无尽茶会 茶会',24:'时钟塔 钟楼 病态时钟塔',5:'路德维希市区 市街西区 鲁特维奇',6:'迷雾公园 柴郡猫戒指',9:'牛津大学',82:'无限食物 胃袋 食道 食殖器官 肠内 南瓜',304:'雪国 DLC3',130:'坦尼尔大桥',58:'道奇森大桥',347:'白城',350:'琳达梅尔 黑骑士',357:'格尔达 凯伊 雪人',359:'卡纳奇 暗门',27:'假海龟餐厅',159:'透明道路',34:'里彭大教堂 书架',561:'落差 下水道底部',37:'血池 瀑布',370:'血瀑布',151:'废弃娼馆',14:'幽灵船'};
 const guideAliases={5:'路德希维市街',8:'路德希维市街上层',11:'船之牧场',24:'病态的计时塔',25:'比邻斯门鱼市场',30:'图宰场',35:'心脏的庭院',47:'烟熏之森',101:'梦之图书馆',125:'海象的居所',304:'秘密的雪原'};
 for(const [id,n] of Object.entries(guideAliases))alias[id]=[alias[id],n].filter(Boolean).join(' ');
 let sheet=0,selected=5,mode='place',start=5,end=25,route=[],activeLeg=0,zoom=1,center=[470,300],drag=null;
@@ -64,7 +64,7 @@ function describeLeg(l){
   if(sen<=0&&(l.from===57||l.from===165))text+=' 低 SEN 时沿途会出现棋子，挡路的棋子可通过战斗清除。';
   if(l.from===17)text+=' 返回时 SEN 随机增加 6～600，继续赶路前请选择返院后的档位。';
   if(l.from===12&&l.to===85&&openedMechanisms.has('deskShortcut'))text='从已开通的前台左门直达四楼平台，向右到中央宽楼梯，向上进隔离房间。';
-  if(l.from===12&&[20,70,85].includes(l.to)&&!openedMechanisms.has('deskShortcut'))text+=sen<=0?' 前台右门可直接调查一次。':' 前台右门累计调查 22 次后，再按门进入。';
+  if(l.from===12&&l.to===85&&!openedMechanisms.has('deskShortcut'))text+=sen<=0?' 前台右门可直接调查一次。':' 前台右门累计调查 22 次后，再按门进入。';
   return text;
 }
 function outgoing(id,includeBlocked=false,ignoreSen=false){
@@ -130,7 +130,7 @@ function drawMap(){
     if(!sh.dots[r.a]||!sh.dots[r.b])return;
     const isRoute=highlight.has(i),here=mode==='place'&&(selected===r.a||selected===r.b),isRing=r.kind==='ring',limited=!senAllows(r.senForward);
     const color=isRoute?'#ab4b30':limited?'#856575':isRing?'#a46348':here?'#516b49':['lift','event','gate','ride'].includes(r.kind)?'#a08d6c':'#819078';
-    const a=sh.dots[r.a],b=sh.dots[r.b],pts=edgeGeometry(a,b,r.a===53&&r.b===12?12:r.a===561?0:(i%3-1)*8);
+    const a=sh.dots[r.a],b=sh.dots[r.b],pts=edgeGeometry(a,b,r.a===53&&r.b===12?12:sheet===0&&r.a===47&&r.b===25?22:r.a===561?0:(i%3-1)*8);
     const d='M'+pts[0]+' C'+pts[1]+' '+pts[2]+' '+pts[3];
     edges+='<path d="'+d+'" fill="none" stroke="#f4f2e5" stroke-width="7"/><path d="'+d+'" fill="none" stroke="'+color+'" stroke-width="'+(isRoute?4:here?2.8:2.2)+'" '+(limited?'stroke-dasharray="2 5"':['lift','event','gate','ride','ring'].includes(r.kind)?'stroke-dasharray="5 4"':'')+'/>';
     if(limited){const x=a[0]*.35+b[0]*.65,y=a[1]*.35+b[1]*.65;
@@ -184,7 +184,7 @@ function inspectPlace(){
   const count=outgoing(selected).length;
   let html='<div class="locHead"><div class="locEmblem"><svg viewBox="0 0 46 40">'+icon(p.icon,0,0,45,'#435a43')+'</svg></div><div><div class="placeTag">'+sheets[sheetFor(selected)].tab+'</div><h2>'+p.name+'</h2></div></div><p class="bodyCopy">'+p.info+'</p><div class="actions"><button class="solid" data-action="depart">从这里出发 →</button><button class="outline" data-action="local">出口详情</button></div><div class="subhead"><h3>从这里怎么走</h3><small>'+(count===list.length?count+' 个去向':count+' / '+list.length+' 个方向可用')+'</small></div>';
   if(placeSenNote(selected))html+='<p class="senNote">'+placeSenNote(selected)+'</p>';
-  if([12,20,70].includes(selected))html+=storyOption();
+  if(selected===12)html+=storyOption();
   for(const l of list){html+='<div class="exit"><button class="exitTop" data-go="'+l.to+'"><span>'+nameOf(l.to)+'</span><span>›</span></button><p>'+tag(l)+l.text+'</p><button class="subaction" data-road="'+l.index+'">'+(senAllows(legRule(l))?'看这段的场景图':'查看受限入口')+' ↗</button> '+legMechanisms(l)+'</div>';}
   if(campSites.has(selected))html+='<button class="subaction" data-action="home">经此处篝火回图书室之梦 ↗</button>';
   $('inspector').innerHTML=html;
@@ -192,8 +192,7 @@ function inspectPlace(){
 function options(value){return Object.keys(places).sort((a,b)=>nameOf(a).localeCompare(nameOf(b),'zh-CN')).map(id=>'<option value="'+id+'" '+(+id===value?'selected':'')+'>'+nameOf(id)+'</option>').join('');}
 function inspectRoute(){
   let html='<div class="routeForm"><label class="field">从哪里出发<select id="start">'+options(start)+'</select></label><button class="swap" data-action="swap" aria-label="交换起点和终点">⇅</button><label class="field">要去哪里<select id="end">'+options(end)+'</select></label></div>';
-  if([start,end].some(id=>[12,20,70].includes(id)))html+=storyOption();
-  const wardGoal=start===12?({85:'isolation',20:'witch',70:'ruins'}[end]):null;
+  const wardGoal=start===12&&end===85?'isolation':null;
   if(wardGoal)html+='<label class="field">我在病栋的哪一间<select id="wardOrigin">'+wardOrder.filter(k=>wardRooms().has(k)).map(k=>'<option value="'+k+'" '+(k===wardRouteStart?'selected':'')+'>'+esc(wardRooms().get(k).name)+'</option>').join('')+'</select></label>';
   if(start===end)html+='<p class="empty">起点和终点是同一处。</p>';
   else if(!route){const preview=directions(start,end,true),closed=preview?.find(l=>!senAllows(legRule(l)));
@@ -283,7 +282,7 @@ function updateMainSurface(reset=false,part=null){
   loadRoom(reset,part);
 }
 function openRoad(l){
-  const destinations={12:'desk',85:'isolation',20:'witch',70:'ruins'};
+  const destinations={12:'desk',85:'isolation'};
   const insideStart=l.from===12&&mode==='route'&&start===12&&route?.includes(l)?wardRouteStart:destinations[l.from];
   if(insideStart&&destinations[l.to]&&senAllows(legRule(l))&&openWardGuide(insideStart,destinations[l.to]))return;
   const guide=l.back?l.r.returnGuide:l.r.guide;
@@ -914,7 +913,7 @@ $('matches').onclick=e=>{const b=e.target.closest('button.result');if(!b)return;
     return;
   }
   if(b.dataset.npc!==undefined){openNpc(+b.dataset.npc,+b.dataset.site);return;}
-  if(b.dataset.part){const z=wardRooms().get(b.dataset.part);place([20,21,70].includes(z.id)?(z.id===21?20:z.id):12);navigateRoom(roomList.indexOf(z.id),z.key,false);}
+  if(b.dataset.part){const z=wardRooms().get(b.dataset.part);place(12);navigateRoom(roomList.indexOf(z.id),z.key,false);}
   else if(b.dataset.scene)openLocal([+b.dataset.scene]);
   else place(+b.dataset.result);scrollBook();};
 $('sheets').onclick=e=>{const b=e.target.closest('[data-sheet]');if(!b||+b.dataset.sheet===sheet)return;
@@ -1137,14 +1136,16 @@ function snapshotHistory(h){
     guidedCells:h.guidedCells||{}};
 }
 function restoreHistoryEntry(raw){
-  if(!raw||typeof raw!=='object'||!places[raw.selected])return null;
+  if(!raw||typeof raw!=='object')return null;
+  const mapped=raw.selected===20||raw.selected===70?12:raw.selected;
+  if(!places[mapped])return null;
   const list=Array.isArray(raw.roomList)?raw.roomList.filter(id=>!!plans[id]):[];
   if(!list.length)return null;
   const entryMode=raw.mode==='route'?'route':'place';
   const entryStart=places[raw.start]?raw.start:5,entryEnd=places[raw.end]?raw.end:25;
   const entryRoute=entryMode==='route'&&raw.sen===sen&&!!raw.metDorothy===metDorothy?(directions(entryStart,entryStart===17&&entryEnd!==17?9:entryEnd)||[]):[];
   return {
-    selected:raw.selected,sheet:Number.isInteger(raw.sheet)&&sheets[raw.sheet]?raw.sheet:sheetFor(raw.selected),
+    selected:mapped,sheet:Number.isInteger(raw.sheet)&&sheets[raw.sheet]?raw.sheet:sheetFor(mapped),
     mode:entryMode,mainSurface:raw.mainSurface==='world'?'world':'scene',sceneDetails:!!raw.sceneDetails,
     start:entryStart,end:entryEnd,route:entryRoute,sen:Number.isFinite(raw.sen)?raw.sen:100,metDorothy:!!raw.metDorothy,
     activeLeg:Math.max(0,Math.min(Number(raw.activeLeg)||0,Math.max(0,entryRoute.length-1))),
@@ -1219,7 +1220,8 @@ function restoreSavedState(){
     $('sen').value=String(currentSenBand());
     $('localSen').value=$('sen').value;
 
-    selected=places[saved.selected]?saved.selected:5;
+    const mapped=saved.selected===20||saved.selected===70?12:saved.selected;
+    selected=places[mapped]?mapped:5;
     sheet=Number.isInteger(saved.sheet)&&sheets[saved.sheet]?saved.sheet:sheetFor(selected);
     mode=saved.mode==='route'?'route':'place';
     mainSurface=saved.mainSurface==='world'?'world':'scene';

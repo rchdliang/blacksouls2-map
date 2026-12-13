@@ -139,7 +139,7 @@ dialog{padding:20px;background:var(--paper);border:1px solid #949d87;border-radi
 "52": {"name":"斩首介绍所","icon":"gate","info":"兔子洞与市街之间的通道。上下两端各有一个出口。","scenes":[52]},
 "5": {"name":"路德维希市街","icon":"town","info":"从北区下楼进入西区。以第一个十字路口为准，左转找医院，向下进下水道。过桥后可以绕到东区。","scenes":[5,2,166]},
 "4": {"name":"娼馆街","icon":"town","info":"市街东区。中段往上去公园，往下回下水道，右侧小路通坦尼尔桥。","scenes":[4,3,59]},
-"12": {"name":"精神病栋","icon":"cross","info":"左上的白色医院。大厅右门通病房。到一楼先去下方房间开机关，再找右上通道。","scenes":[12,66,68,69,67,85,22,50,176]},
+"12": {"name":"精神病栋","icon":"cross","info":"左上的白色医院。大厅右门通病房，到一楼先去下方蓝椅房开机关，再找右上通道上楼。二楼黑纹长廊折返右门通往魔女之家或残骸（取决于 SEN 与多萝茜幻影进度）。","scenes":[12,66,68,69,67,85,22,50,176,20,21,70]},
 "85": {"name":"隔离房间","icon":"cross","info":"精神病栋四楼，钝色大鹫伊迪丝所在处。由四楼平台中央的宽楼梯上行进门，再沿隔离房间向北走到雾门。","scenes":[85]},
 "6": {"name":"雾之公园","icon":"tree","info":"从南门进公园后沿街灯走。踏入红色格子会回到南侧篝火正北两格。图上左右两端的 A 是同一处通道，走出一侧就从另一侧出现。入口左边的长椅可找柴郡猫拿戒指，需先在兔子洞和她交谈。","scenes":[6]},
 "56": {"name":"下水道","icon":"stairs","info":"西区入口在北端，娼馆街接中段右侧，鱼市场在最底部。几段平台只能向下跳。","scenes":[56]},
@@ -207,8 +207,6 @@ dialog{padding:20px;background:var(--paper);border:1px solid #949d87;border-radi
 "132": {"name":"兔之国","icon":"rabbit","info":"从红门内的胸像传到密室，再用兔之键进入。离开时走南口。","scenes":[132]},
 "40": {"name":"茸村后庭","icon":"mushroom","info":"村子北端的隐藏区域。出口在后庭南边。","scenes":[40]},
 "950": {"name":"屠宰场篝火侧室","icon":"gate","info":"从篝火房右上角的门进入。回程走侧室内的南口。","scenes":[95]},
-"20": {"name":"魔女之家","icon":"house","info":"从精神病栋的门折返进入。同一扇门也可能通往残骸。","scenes":[20,21]},
-"70": {"name":"魔女之家的残骸","icon":"house","info":"与魔女之家共用病栋中的入口。南口回到病栋的走廊。","scenes":[70]},
 "350": {"name":"白之庭","icon":"flower","info":"白之城下街的支线尽头，黑骑士琳达梅尔所在处。从屋顶进支线通道后，须用万能钥匙开南侧锁门才能进入。","scenes":[350]},
 "357": {"name":"圣堂","icon":"church","info":"白之城下街西侧屋顶北端的建筑，格尔达与雪人支线所在处。须经屋顶支线通道西口绕入西侧屋顶南段再向北抵达，地面层的门无法进入。","scenes":[357]},
 "359": {"name":"收藏库","icon":"gate","info":"藏在屋顶支线通道北墙的隐藏房间，幽灵猎人卡纳奇支线关键点。面朝上调查暗门两次进入，铁栅栏前有松动木板陷阱。","scenes":[359]}
@@ -295,15 +293,13 @@ dialog{padding:20px;background:var(--paper);border:1px solid #949d87;border-radi
 {"a":53,"b":132,"kind":"gate","f":"在胸像长廊调查通往兔之国的胸像，被送到密室后，用兔之键开身旁的门。","r":"从南口回到密室，调查身边的胸像返回走廊。返回的胸像在低 SEN 时也能用。","path":[53,53,132],"senForward":"clear","guide":[[53,4,23,37],[53,2],[132]],"returnGuide":[[132,0],[53,6,51,24],[53]]},
 {"a":39,"b":40,"kind":"walk","f":"走到茸村北边，穿过消失的建筑原先占据的位置，从村子北缘进入后庭。","r":"从后庭南端的出口往下，回到茸村。","path":[39,40],"senForward":"low","guide":[[39,0],[40]],"returnGuide":[[40,0],[39]]},
 {"a":30,"b":950,"kind":"gate","f":"从屠宰场首间向下进篝火房。面对篝火右上方的小门，调查后进入侧室。","r":"走侧室南口回篝火旁，再从篝火房左上方回到屠宰场首间。","path":[30,95,95],"senForward":"low","guide":[[30,1],[95,3,10,9],[95]],"returnGuide":[[95,4,42,12],[95,0],[30]]},
-{"a":12,"b":20,"kind":"gate","f":"进前台右门，在一楼先开下方房间的拉杆，再走右上楼梯。进二楼右上角的门，在有助言处转身出门，再回头调查楼梯间里刚穿过的门。","r":"从魔女之家南口回走廊，转身进楼梯间，沿另一端进病栋，打开通往前台的捷径。","path":[12,66,68,69,67,68,20],"senForward":"house","guide":[[12,0],[66,5],[68,1,40,9],[69,7,42,5],[67,16,148,24],[68,4,40,28],[20]],"returnGuide":[[20,0],[67,16,148,24],[68,0,9,28],[69,9,30,44],[69,11,5,33],[12]]},
-{"a":12,"b":70,"kind":"gate","f":"进前台右门，开一楼下方房间的拉杆后走右上楼梯。进二楼右上角的门，在有助言处转身出门，再回头调查楼梯间里刚穿过的门。","r":"从残骸南口回走廊，转身进楼梯间，沿另一端进病栋，打开通往前台的捷径。","path":[12,66,68,69,67,68,70],"senForward":"ruins","guide":[[12,0],[66,5],[68,1,40,9],[69,7,42,5],[67,16,148,24],[68,3,40,28],[70]],"returnGuide":[[70,0],[67,16,148,24],[68,0,9,28],[69,9,30,44],[69,11,5,33],[12]]},
 {"a":12,"b":85,"kind":"gate","f":"前台右门进一楼，先去东南尽头的蓝椅房拉杆。回一楼走东北新门，穿器材走廊到二楼。选上排最右门，在“就是这里！”处往下折返，横穿黑纹长廊走左门。三楼进中央木门，四楼上宽楼梯，进隔离房间后一路向北。","r":"从隔离房间南口下到四楼平台。向西走到底穿门回前台，同时开通前台左侧捷径。","path":[12,66,67,66,68,69,67,68,69,69,85],"guide":[[12,0],[66,2,40,34],[67,3,53,24],[66,5],[68,1,40,9],[69,7,42,5],[67,16,148,24],[68,0,9,28],[69,9,30,44],[69,10],[85]],"returnGuide":[[85,0],[69,11],[12]]},
 {"a":347,"b":359,"kind":"gate","f":"从地面面朝上调查楼梯上屋顶，走左侧通道口进支线通道。到北墙偏左（助言西侧），面朝上调查暗门显现后再朝上调查一次进入收藏库。","r":"从收藏库南口返回支线通道，走东口回屋顶，再面朝上调查屋顶楼梯下回地面。","path":[347,409,346,359],"guide":[[347,3],[409,2],[346,0],[359]],"returnGuide":[[359,0],[346,2],[409,0],[347]]},
 {"a":347,"b":350,"kind":"gate","f":"从地面面朝上调查楼梯上屋顶，走左侧通道口进支线通道。用万能钥匙打开东南侧锁门，沿通道南下到底进入白之庭。","r":"从白之庭北口回支线通道，向北穿过门走东口回屋顶，再面朝上调查屋顶楼梯下回地面。","path":[347,409,346,350],"guide":[[347,3],[409,2],[346,1],[350]],"returnGuide":[[350,0],[346,2],[409,0],[347]]},
 {"a":347,"b":357,"kind":"walk","f":"从地面面朝上调查楼梯上屋顶，走左侧通道口进支线通道，再走通道西口进入西侧屋顶南段（无需万能钥匙）。沿屋顶一路向北，进西北角的圣堂门。","r":"从圣堂南门回到西侧屋顶南段，向南进东南侧房门回支线通道，再经东口回屋顶下回地面。","path":[347,409,346,410,357],"guide":[[347,3],[409,2],[346,3],[410,0],[357]],"returnGuide":[[357,0],[410,3],[346,2],[409,0],[347]]}
 ],
 "sheets": [
-{"tab":"市街与兔子洞","title":"路德维希市街","eng":"LUTWIDGE TOWN","focus":5,"dots":{"1":[75,274],"51":[215,274],"52":[366,274],"5":[520,274],"4":[691,274],"130":[861,274],"54":[215,113],"370":[365,77],"58":[501,109],"33":[626,67],"6":[710,142],"8":[850,93],"53":[215,440],"47":[74,510],"12":[393,409],"56":[635,425],"561":[788,437],"25":[858,548],"132":[86,369],"20":[321,527],"70":[495,528],"85":[477,350]}},
+{"tab":"市街与兔子洞","title":"路德维希市街","eng":"LUTWIDGE TOWN","focus":5,"dots":{"1":[75,274],"51":[215,274],"52":[366,274],"5":[520,274],"4":[691,274],"130":[861,274],"54":[215,113],"370":[365,77],"58":[501,109],"33":[626,67],"6":[710,142],"8":[850,93],"53":[215,440],"47":[74,510],"12":[375,405],"56":[635,425],"561":[788,437],"25":[858,548],"132":[86,369],"85":[505,405]}},
 {"tab":"墓地与红城","title":"利德尔墓地","eng":"LIDDELL CEMETERY","focus":33,"dots":{"5":[68,281],"58":[216,281],"33":[389,281],"34":[382,102],"35":[554,182],"36":[688,109],"148":[845,179],"137":[855,327],"37":[392,477],"63":[552,483],"370":[658,386],"38":[823,489],"44":[208,501]}},
 {"tab":"森林与里路","title":"胞子之森","eng":"SPORE FOREST","focus":38,"dots":{"370":[72,197],"38":[225,197],"39":[231,77],"74":[424,81],"41":[425,205],"82":[623,115],"37":[71,353],"44":[221,353],"45":[407,353],"57":[595,353],"165":[776,353],"202":[774,503],"101":[534,508],"40":[65,68]}},
 {"tab":"学院与河岸","title":"牛津学院","eng":"OX WARD UNIVERSITY","focus":9,"dots":{"6":[74,222],"8":[221,223],"151":[221,76],"9":[398,225],"17":[423,77],"156":[606,224],"24":[792,153],"159":[817,327],"43":[835,481],"31":[393,412],"32":[218,493],"304":[579,498],"30":[94,397]}},
@@ -5754,6 +5750,7 @@ function renderLocalGuide(){
   if(z){
     html='<div class="wardLine"><b>'+esc(z.name)+'</b>';
     if(!target&&z.key!=='isolation')html+='<button class="solid" data-ward-go="isolation">从这里去隔离房间 →</button>';
+    if(!target&&!['witch','vision','ruins'].includes(z.key))html+='<button class="quiet" data-ward-go="'+(senAllows('house')?'witch':'ruins')+'">去'+(senAllows('house')?'魔女之家':'魔女之家的残骸')+' →</button>';
     if(!target&&z.key==='isolation')html+='<button class="solid" data-ward-from="floor2">从二楼来这里 →</button><button class="quiet" data-ward-from="desk">从前台看全程</button>';
     if(!target&&z.key==='desk')html+='<button class="quiet" data-ward-go="lever">去找一楼拉杆</button>';
     if(target)html+='<span>第 '+(roomIndex+1)+' / '+roomList.length+' 步</span>';
@@ -5950,7 +5947,7 @@ const $=id=>document.getElementById(id);
 const nameOf=id=>places[id]?.name||plans[id]?.n||String(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const kindNames={walk:'步行',gate:'门与机关',one:'单向',lift:'升降机',ride:'乘船',ring:'须戴戒指',safe:'可直接跳',event:'特殊通路',fire:'篝火传送'};
-const alias={38:'孢子之森 孢子森林',53:'兔子洞篝火 红门',156:'无尽茶会 茶会',24:'时钟塔 钟楼 病态时钟塔',5:'路德维希市区 市街西区 鲁特维奇',6:'迷雾公园 柴郡猫戒指',9:'牛津大学',82:'无限食物 胃袋 食道 食殖器官 肠内 南瓜',304:'雪国 DLC3',130:'坦尼尔大桥',58:'道奇森大桥',347:'白城',350:'琳达梅尔 黑骑士',357:'格尔达 凯伊 雪人',359:'卡纳奇 暗门',27:'假海龟餐厅',159:'透明道路',34:'里彭大教堂 书架',561:'落差 下水道底部',37:'血池 瀑布',370:'血瀑布',151:'废弃娼馆',14:'幽灵船'};
+const alias={12:'魔女之家 魔女之家的残骸 多萝茜 医院',38:'孢子之森 孢子森林',53:'兔子洞篝火 红门',156:'无尽茶会 茶会',24:'时钟塔 钟楼 病态时钟塔',5:'路德维希市区 市街西区 鲁特维奇',6:'迷雾公园 柴郡猫戒指',9:'牛津大学',82:'无限食物 胃袋 食道 食殖器官 肠内 南瓜',304:'雪国 DLC3',130:'坦尼尔大桥',58:'道奇森大桥',347:'白城',350:'琳达梅尔 黑骑士',357:'格尔达 凯伊 雪人',359:'卡纳奇 暗门',27:'假海龟餐厅',159:'透明道路',34:'里彭大教堂 书架',561:'落差 下水道底部',37:'血池 瀑布',370:'血瀑布',151:'废弃娼馆',14:'幽灵船'};
 const guideAliases={5:'路德希维市街',8:'路德希维市街上层',11:'船之牧场',24:'病态的计时塔',25:'比邻斯门鱼市场',30:'图宰场',35:'心脏的庭院',47:'烟熏之森',101:'梦之图书馆',125:'海象的居所',304:'秘密的雪原'};
 for(const [id,n] of Object.entries(guideAliases))alias[id]=[alias[id],n].filter(Boolean).join(' ');
 let sheet=0,selected=5,mode='place',start=5,end=25,route=[],activeLeg=0,zoom=1,center=[470,300],drag=null;
@@ -6005,7 +6002,7 @@ function describeLeg(l){
   if(sen<=0&&(l.from===57||l.from===165))text+=' 低 SEN 时沿途会出现棋子，挡路的棋子可通过战斗清除。';
   if(l.from===17)text+=' 返回时 SEN 随机增加 6～600，继续赶路前请选择返院后的档位。';
   if(l.from===12&&l.to===85&&openedMechanisms.has('deskShortcut'))text='从已开通的前台左门直达四楼平台，向右到中央宽楼梯，向上进隔离房间。';
-  if(l.from===12&&[20,70,85].includes(l.to)&&!openedMechanisms.has('deskShortcut'))text+=sen<=0?' 前台右门可直接调查一次。':' 前台右门累计调查 22 次后，再按门进入。';
+  if(l.from===12&&l.to===85&&!openedMechanisms.has('deskShortcut'))text+=sen<=0?' 前台右门可直接调查一次。':' 前台右门累计调查 22 次后，再按门进入。';
   return text;
 }
 function outgoing(id,includeBlocked=false,ignoreSen=false){
@@ -6071,7 +6068,7 @@ function drawMap(){
     if(!sh.dots[r.a]||!sh.dots[r.b])return;
     const isRoute=highlight.has(i),here=mode==='place'&&(selected===r.a||selected===r.b),isRing=r.kind==='ring',limited=!senAllows(r.senForward);
     const color=isRoute?'#ab4b30':limited?'#856575':isRing?'#a46348':here?'#516b49':['lift','event','gate','ride'].includes(r.kind)?'#a08d6c':'#819078';
-    const a=sh.dots[r.a],b=sh.dots[r.b],pts=edgeGeometry(a,b,r.a===53&&r.b===12?12:r.a===561?0:(i%3-1)*8);
+    const a=sh.dots[r.a],b=sh.dots[r.b],pts=edgeGeometry(a,b,r.a===53&&r.b===12?12:sheet===0&&r.a===47&&r.b===25?22:r.a===561?0:(i%3-1)*8);
     const d='M'+pts[0]+' C'+pts[1]+' '+pts[2]+' '+pts[3];
     edges+='<path d="'+d+'" fill="none" stroke="#f4f2e5" stroke-width="7"/><path d="'+d+'" fill="none" stroke="'+color+'" stroke-width="'+(isRoute?4:here?2.8:2.2)+'" '+(limited?'stroke-dasharray="2 5"':['lift','event','gate','ride','ring'].includes(r.kind)?'stroke-dasharray="5 4"':'')+'/>';
     if(limited){const x=a[0]*.35+b[0]*.65,y=a[1]*.35+b[1]*.65;
@@ -6125,7 +6122,7 @@ function inspectPlace(){
   const count=outgoing(selected).length;
   let html='<div class="locHead"><div class="locEmblem"><svg viewBox="0 0 46 40">'+icon(p.icon,0,0,45,'#435a43')+'</svg></div><div><div class="placeTag">'+sheets[sheetFor(selected)].tab+'</div><h2>'+p.name+'</h2></div></div><p class="bodyCopy">'+p.info+'</p><div class="actions"><button class="solid" data-action="depart">从这里出发 →</button><button class="outline" data-action="local">出口详情</button></div><div class="subhead"><h3>从这里怎么走</h3><small>'+(count===list.length?count+' 个去向':count+' / '+list.length+' 个方向可用')+'</small></div>';
   if(placeSenNote(selected))html+='<p class="senNote">'+placeSenNote(selected)+'</p>';
-  if([12,20,70].includes(selected))html+=storyOption();
+  if(selected===12)html+=storyOption();
   for(const l of list){html+='<div class="exit"><button class="exitTop" data-go="'+l.to+'"><span>'+nameOf(l.to)+'</span><span>›</span></button><p>'+tag(l)+l.text+'</p><button class="subaction" data-road="'+l.index+'">'+(senAllows(legRule(l))?'看这段的场景图':'查看受限入口')+' ↗</button> '+legMechanisms(l)+'</div>';}
   if(campSites.has(selected))html+='<button class="subaction" data-action="home">经此处篝火回图书室之梦 ↗</button>';
   $('inspector').innerHTML=html;
@@ -6133,8 +6130,7 @@ function inspectPlace(){
 function options(value){return Object.keys(places).sort((a,b)=>nameOf(a).localeCompare(nameOf(b),'zh-CN')).map(id=>'<option value="'+id+'" '+(+id===value?'selected':'')+'>'+nameOf(id)+'</option>').join('');}
 function inspectRoute(){
   let html='<div class="routeForm"><label class="field">从哪里出发<select id="start">'+options(start)+'</select></label><button class="swap" data-action="swap" aria-label="交换起点和终点">⇅</button><label class="field">要去哪里<select id="end">'+options(end)+'</select></label></div>';
-  if([start,end].some(id=>[12,20,70].includes(id)))html+=storyOption();
-  const wardGoal=start===12?({85:'isolation',20:'witch',70:'ruins'}[end]):null;
+  const wardGoal=start===12&&end===85?'isolation':null;
   if(wardGoal)html+='<label class="field">我在病栋的哪一间<select id="wardOrigin">'+wardOrder.filter(k=>wardRooms().has(k)).map(k=>'<option value="'+k+'" '+(k===wardRouteStart?'selected':'')+'>'+esc(wardRooms().get(k).name)+'</option>').join('')+'</select></label>';
   if(start===end)html+='<p class="empty">起点和终点是同一处。</p>';
   else if(!route){const preview=directions(start,end,true),closed=preview?.find(l=>!senAllows(legRule(l)));
@@ -6224,7 +6220,7 @@ function updateMainSurface(reset=false,part=null){
   loadRoom(reset,part);
 }
 function openRoad(l){
-  const destinations={12:'desk',85:'isolation',20:'witch',70:'ruins'};
+  const destinations={12:'desk',85:'isolation'};
   const insideStart=l.from===12&&mode==='route'&&start===12&&route?.includes(l)?wardRouteStart:destinations[l.from];
   if(insideStart&&destinations[l.to]&&senAllows(legRule(l))&&openWardGuide(insideStart,destinations[l.to]))return;
   const guide=l.back?l.r.returnGuide:l.r.guide;
@@ -6855,7 +6851,7 @@ $('matches').onclick=e=>{const b=e.target.closest('button.result');if(!b)return;
     return;
   }
   if(b.dataset.npc!==undefined){openNpc(+b.dataset.npc,+b.dataset.site);return;}
-  if(b.dataset.part){const z=wardRooms().get(b.dataset.part);place([20,21,70].includes(z.id)?(z.id===21?20:z.id):12);navigateRoom(roomList.indexOf(z.id),z.key,false);}
+  if(b.dataset.part){const z=wardRooms().get(b.dataset.part);place(12);navigateRoom(roomList.indexOf(z.id),z.key,false);}
   else if(b.dataset.scene)openLocal([+b.dataset.scene]);
   else place(+b.dataset.result);scrollBook();};
 $('sheets').onclick=e=>{const b=e.target.closest('[data-sheet]');if(!b||+b.dataset.sheet===sheet)return;
@@ -7078,14 +7074,16 @@ function snapshotHistory(h){
     guidedCells:h.guidedCells||{}};
 }
 function restoreHistoryEntry(raw){
-  if(!raw||typeof raw!=='object'||!places[raw.selected])return null;
+  if(!raw||typeof raw!=='object')return null;
+  const mapped=raw.selected===20||raw.selected===70?12:raw.selected;
+  if(!places[mapped])return null;
   const list=Array.isArray(raw.roomList)?raw.roomList.filter(id=>!!plans[id]):[];
   if(!list.length)return null;
   const entryMode=raw.mode==='route'?'route':'place';
   const entryStart=places[raw.start]?raw.start:5,entryEnd=places[raw.end]?raw.end:25;
   const entryRoute=entryMode==='route'&&raw.sen===sen&&!!raw.metDorothy===metDorothy?(directions(entryStart,entryStart===17&&entryEnd!==17?9:entryEnd)||[]):[];
   return {
-    selected:raw.selected,sheet:Number.isInteger(raw.sheet)&&sheets[raw.sheet]?raw.sheet:sheetFor(raw.selected),
+    selected:mapped,sheet:Number.isInteger(raw.sheet)&&sheets[raw.sheet]?raw.sheet:sheetFor(mapped),
     mode:entryMode,mainSurface:raw.mainSurface==='world'?'world':'scene',sceneDetails:!!raw.sceneDetails,
     start:entryStart,end:entryEnd,route:entryRoute,sen:Number.isFinite(raw.sen)?raw.sen:100,metDorothy:!!raw.metDorothy,
     activeLeg:Math.max(0,Math.min(Number(raw.activeLeg)||0,Math.max(0,entryRoute.length-1))),
@@ -7160,7 +7158,8 @@ function restoreSavedState(){
     $('sen').value=String(currentSenBand());
     $('localSen').value=$('sen').value;
 
-    selected=places[saved.selected]?saved.selected:5;
+    const mapped=saved.selected===20||saved.selected===70?12:saved.selected;
+    selected=places[mapped]?mapped:5;
     sheet=Number.isInteger(saved.sheet)&&sheets[saved.sheet]?saved.sheet:sheetFor(selected);
     mode=saved.mode==='route'?'route':'place';
     mainSurface=saved.mainSurface==='world'?'world':'scene';

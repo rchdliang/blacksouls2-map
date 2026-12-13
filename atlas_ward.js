@@ -133,6 +133,7 @@ function renderLocalGuide(){
   if(z){
     html='<div class="wardLine"><b>'+esc(z.name)+'</b>';
     if(!target&&z.key!=='isolation')html+='<button class="solid" data-ward-go="isolation">从这里去隔离房间 →</button>';
+    if(!target&&!['witch','vision','ruins'].includes(z.key))html+='<button class="quiet" data-ward-go="'+(senAllows('house')?'witch':'ruins')+'">去'+(senAllows('house')?'魔女之家':'魔女之家的残骸')+' →</button>';
     if(!target&&z.key==='isolation')html+='<button class="solid" data-ward-from="floor2">从二楼来这里 →</button><button class="quiet" data-ward-from="desk">从前台看全程</button>';
     if(!target&&z.key==='desk')html+='<button class="quiet" data-ward-go="lever">去找一楼拉杆</button>';
     if(target)html+='<span>第 '+(roomIndex+1)+' / '+roomList.length+' 步</span>';
