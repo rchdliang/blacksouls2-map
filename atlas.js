@@ -341,8 +341,7 @@ function localFeatures(id){
     const landmark=configuredName||doorLandmarks[[id,x,y].join('/')];
     const senOK=senAllows(rule),expired=meta.closedAfter&&flagOpen(meta.closedAfter),progressOK=flagOpen(meta.mechanism)&&!expired,allowed=senOK&&progressOK;
     const name=roomNameAt(dest,tx,ty);
-    const puzzle=id===dest&&[87,88,89,90].includes(id)?'走错后回到本路口'+({87:'南端',88:'东端',89:'北端',90:'西端'}[id]):null;
-    const label=meta.label||(id!==dest?name:puzzle||landmark||'通往'+labelPos(tx,ty,p)+'的出口');
+    const label=meta.label||(id!==dest?name:landmark||'通往'+labelPos(tx,ty,p)+'的出口');
     let desc=(meta.hint?meta.hint+' ':'')+(landmark&&!meta.hint?landmark+'。':'')+'落点在'+name+'。';
     if(rule)desc+=(senOK?'当前 SEN 条件满足。':'当前 SEN 条件不满足。')+'入口条件为 '+senRules[rule].label+'。';
     if(meta.mechanism)desc+=' '+mechanisms[meta.mechanism].text+(expired?' 已取得武器，去路已关闭。':progressOK?' 当前按已开通显示。':'');
