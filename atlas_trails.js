@@ -64,6 +64,23 @@ function renderTrailBook(){
   $('trailPrev').disabled=trailStepIndex===0;$('trailNext').disabled=trailStepIndex===steps.length-1;
   $('trailSources').innerHTML=r.sources.length?'参考 · '+r.sources.map(k=>'<a href="'+sources[k].url+'" target="_blank" rel="noreferrer">'+esc(sources[k].name)+'</a>').join(' / '):
     '依据游戏事件与<a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3614291796" target="_blank" rel="noreferrer">中文流程资料</a>';
+  if(typeof scheduleSaveState==='function')scheduleSaveState();
+}
+function buildTrailTarget(g,r,n){
+  const list=trails.groups[g]?.routes?.[r],step=list?.steps?.[n];
+  if(!list||!step)return null;
+  const leg=trailLeg(step);
+  if(leg){
+    const seq=leg.back?leg.r.returnGuide:leg.r.guide;
+    leg.begin=trailStart(list.steps,n,seq[0][0]);leg.preset=true;leg.trailRef={g,r,n};
+    return {list,step,leg};
+  }
+  const ids=step.guide.map(p=>p[0]),first=ids[0],last=ids.at(-1);
+  const begin=trailStart(list.steps,n,first),goal=trailPoint(step.target);
+  const from=scenePlace(first,begin),to=scenePlace(last,goal?.slice(0,2));
+  const target={from,to,begin,goal:step.target,finish:step.finish,opens:step.opens,expected:list.steps.slice(0,n).map(s=>s.opens).filter(Boolean),preset:true,back:false,trailRef:{g,r,n},
+    r:{a:from,b:to,f:step.note,r:'',kind:'walk',path:ids,guide:step.guide,senForward:step.rule},text:step.note};
+  return {list,step,target,ids,point:begin||((first===last&&goal)?goal.slice(0,2):null)};
 }
 function showTrail(g,r,n=0,origin=null){
   const list=trails.groups[g].routes[r];
@@ -77,19 +94,9 @@ function showTrail(g,r,n=0,origin=null){
     trailGroup=g;trailRoute=r;trailStepIndex=roomIndex;trailWardOrigin=startKey;
     trailPicking=false;$('trailBook').open=true;renderTrailBook();return;
   }
-  const step=list.steps[n],leg=trailLeg(step);
-  if(leg){
-    const seq=leg.back?leg.r.returnGuide:leg.r.guide;
-    leg.begin=trailStart(list.steps,n,seq[0][0]);leg.preset=true;
-    openRoad(leg);
-  }else{
-    const ids=step.guide.map(p=>p[0]),first=ids[0],last=ids.at(-1);
-    const begin=trailStart(list.steps,n,first),goal=trailPoint(step.target);
-    const from=scenePlace(first,begin),to=scenePlace(last,goal?.slice(0,2));
-    const target={from,to,begin,goal:step.target,finish:step.finish,opens:step.opens,expected:list.steps.slice(0,n).map(s=>s.opens).filter(Boolean),preset:true,back:false,
-      r:{a:from,b:to,f:step.note,r:'',kind:'walk',path:ids,guide:step.guide,senForward:step.rule},text:step.note};
-    openLocal(ids,step.note,step.title,target,undefined,begin||((first===last&&goal)?goal.slice(0,2):null));
-  }
+  const built=buildTrailTarget(g,r,n);if(!built)return;
+  if(built.leg)openRoad(built.leg);
+  else openLocal(built.ids,built.step.note,built.step.title,built.target,undefined,built.point);
   trailGroup=g;trailRoute=r;trailStepIndex=n;trailPicking=false;$('trailBook').open=true;renderTrailBook();
 }
 function trailMatches(query,locations=''){

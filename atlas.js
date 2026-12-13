@@ -18,7 +18,7 @@ const descendingSenBands=Object.keys(senBands).map(Number).reverse();
 function currentSenBand(){return descendingSenBands.find(min=>sen>=min)??0;}
 let roomList=[],roomIndex=0,localHint='',roomTarget=null,features=[],chosen=-1,chosenPoint=null,roomOwner=null;
 let doorVisit=null,viewHistory=[],guidedCells={};
-let mainSurface='scene',sceneDetails=false;
+let mainSurface='world',sceneDetails=false;
 let manualCamera=null,showMarkers=true,labelHits=[];
 const icons={
 town:'<path d="M4 34h39M7 33V21l6-8 6 8v12m-7-10v4m4 1v5m4 0V16l7-10 8 10v17m-13-16h11m-9 4v4m5-4v4m-6 8v-5h5v5m8 0V23l4-6 4 6v10M10 19l3-4m12-2 2-4"/>',
@@ -147,7 +147,7 @@ function drawMap(){
   $('world').innerHTML=out+edges+nodes+compass(878,44);applyView();
   $('sheets').innerHTML=sheets.map((s,i)=>'<button class="'+(i===sheet?'active':'')+'" aria-pressed="'+(i===sheet)+'" data-sheet="'+i+'">'+s.tab+'</button>').join('');
 }
-function applyView(){const w=940/zoom,h=600/zoom;center[0]=Math.max(w/2,Math.min(940-w/2,center[0]));center[1]=Math.max(h/2,Math.min(600-h/2,center[1]));$('world').setAttribute('viewBox',[center[0]-w/2,center[1]-h/2,w,h].join(' '));$('minus').disabled=zoom<=1;$('plus').disabled=zoom>=3;}
+function applyView(){const w=940/zoom,h=600/zoom;center[0]=Math.max(w/2,Math.min(940-w/2,center[0]));center[1]=Math.max(h/2,Math.min(600-h/2,center[1]));$('world').setAttribute('viewBox',[center[0]-w/2,center[1]-h/2,w,h].join(' '));$('minus').disabled=zoom<=1;$('plus').disabled=zoom>=3;scheduleSaveState();}
 function fit(focus,adaptive=true){zoom=adaptive&&innerWidth<=720?1.65:1;center=focus&&sheets[sheet].dots[focus]?[...sheets[sheet].dots[focus]]:[470,300];applyView();}
 function setZoom(value){zoom=Math.max(1,Math.min(3,value));applyView();}
 function place(id,autoSheet=true){
@@ -168,7 +168,7 @@ function goLeg(n){
   const both=sheetFor(from,to);
   if(!sheets[sheet].dots[from]||!sheets[sheet].dots[to])sheet=both>=0?both:sheetFor(from===101?to:from);
   fit(null,false);if(innerWidth<=720){zoom=1.45;const sh=sheets[sheet].dots,a=sh[from]||sh[to],b=sh[to]||a;center=a.map((v,j)=>(v+b[j])/2);applyView();}
-  drawMap();updateMainSurface();
+  drawMap();updateMainSurface();scheduleSaveState();
 }
 function typeText(l){return l.r.kind==='ring'?'须戴柴郡猫戒指':!l.r.r&&l.r.kind==='one'?'单向通行':kindNames[l.r.kind];}
 const tag=l=>'<span class="type '+l.r.kind+'">'+typeText(l)+'</span>'+(legRule(l)?'<span class="type '+(senAllows(legRule(l))?'':'senBlocked')+'">'+(senAllows(legRule(l))?'':'当前不通 · ')+senRules[legRule(l)].label+'</span>':'');
@@ -207,7 +207,7 @@ function inspectRoute(){
   if(start===17&&end!==17&&end!==9)html+='<p class="senNote">返回学院会随机增加 SEN。抵达后选择对应档位，再继续去'+nameOf(end)+'。</p><button class="outline" data-action="afterMoon">已返院，从学院继续 →</button>';
   $('inspector').innerHTML=html;
 }
-function render(reset=false,part=null){adjustMode();drawMap();mode==='place'?inspectPlace():inspectRoute();updateMainSurface(reset,part);}
+function render(reset=false,part=null){adjustMode();drawMap();mode==='place'?inspectPlace():inspectRoute();updateMainSurface(reset,part);scheduleSaveState();}
 function recalc(){route=directions(start,start===17&&end!==17?9:end);activeLeg=0;if(route?.length)goLeg(0);render();}
 function refreshSen(){
   renderTrailBook();
@@ -685,7 +685,7 @@ function updateFeature(){
   }
   if(f?.t)html+='<br><button class="subaction" id="seeLanding">查看落点位置 ↗</button>';
   if(f||arrival||doorVisit)html+='<br><button class="subaction" id="planFocus">'+(focusMap?'看完整场景':'放大此处')+'</button>';
-  $('featureInfo').innerHTML=html;drawDoorVisit();
+  $('featureInfo').innerHTML=html;drawDoorVisit();scheduleSaveState();
 }
 function renderLocalWalk(){
   const id=roomList[roomIndex];sewerWalk=null;
@@ -817,6 +817,7 @@ function drawPlan(){
     const [x,y]=xy(...v);reserved.push({x:x-8,y:y-8,w:16,h:16});
   }
   labelHits=paintPinLabels(ctx,labels,w,h,reserved);
+  scheduleSaveState();
 }
 function selectFeature(i,point=null){chosen=i;chosenPoint=point;arrival=null;$('feature').value=String(i);updateFeature();drawPlan();}
 function markerEnabled(f){return f.k==='npc'||f.k==='guideSite'?f===features[chosen]:showMarkers||['port','inlet','boundary','ring','safe','fogReturn'].includes(f.k);}
@@ -1054,4 +1055,281 @@ planCanvas.onclick=e=>{
   useMapFeature(best,features[best].k==='fogReturn'?null:point,!!label);
 };
 new ResizeObserver(schedulePlanDraw).observe($('planWrap'));
-initTrailBook();place(selected,false);
+const STORAGE_KEY='blacksouls2-atlas-state-v1';
+let persistTimer=0,persistSuspended=false;
+function validPoint(pt){return Array.isArray(pt)&&pt.length===2&&Number.isFinite(pt[0])&&Number.isFinite(pt[1]);}
+function validCamera(cam){return cam&&Number.isFinite(cam.scale)&&cam.scale>0&&validPoint(cam.center)?{scale:cam.scale,center:[cam.center[0],cam.center[1]]}:null;}
+function serializeTarget(t){
+  if(!t)return null;
+  if(t.ward?.length)return {kind:'ward',origin:t.ward[0].key,goal:t.ward.at(-1).key,required:t.required??null,wardBook:!!t.wardBook,begin:validPoint(t.begin)?t.begin:null};
+  if(t.trailRef)return {kind:'trail',g:t.trailRef.g,r:t.trailRef.r,n:t.trailRef.n};
+  if(t.r?.kind==='fire')return {kind:'fire',id:t.back?t.to:t.from,back:!!t.back};
+  if(typeof t.index==='number'&&t.index>=0)return {kind:'road',index:t.index,from:t.from,to:t.to,back:!!t.back,begin:validPoint(t.begin)?t.begin:null,preset:!!t.preset};
+  return null;
+}
+function deserializeTarget(spec){
+  if(!spec||typeof spec!=='object')return null;
+  if(spec.kind==='ward'){
+    if(!wardRooms().has(spec.origin)||!wardRooms().has(spec.goal))return null;
+    return buildWardTarget(spec.origin,spec.goal,spec.required||null,!!spec.wardBook,validPoint(spec.begin)?spec.begin:null);
+  }
+  if(spec.kind==='trail'){
+    const built=buildTrailTarget(spec.g,spec.r,spec.n);
+    return built?built.leg||built.target:null;
+  }
+  if(spec.kind==='fire')return campSites.has(spec.id)?fireLeg(spec.id,!!spec.back):null;
+  if(spec.kind==='road'){
+    const matches=r=>spec.back?r.b===spec.from&&r.a===spec.to&&r.r:r.a===spec.from&&r.b===spec.to;
+    let index=Number.isInteger(spec.index)?spec.index:-1,r=roads[index];
+    if(!r||!matches(r)){index=roads.findIndex(matches);r=roads[index];}
+    if(!r)return null;
+    const leg={from:spec.from,to:spec.to,r,index,back:!!spec.back};
+    leg.text=describeLeg(leg);
+    if(validPoint(spec.begin))leg.begin=spec.begin;
+    if(spec.preset)leg.preset=true;
+    return leg;
+  }
+  return null;
+}
+function featureMeta(f){
+  if(!f)return null;
+  return {k:f.k,x:f.x,y:f.y,dest:f.dest??null,doorIndex:f.doorIndex??null,personId:f.personId??null,siteId:f.siteId??null,control:f.control??null,guideKey:f.guideKey??null,otherScene:f.otherScene??null,otherDoorIndex:f.otherDoorIndex??null};
+}
+function matchFeature(meta,fallbackIndex){
+  if(meta&&typeof meta==='object'){
+    let idx=-1;
+    if(meta.k==='npc')idx=features.findIndex(f=>f.k==='npc'&&f.personId===meta.personId&&f.siteId===meta.siteId);
+    else if(meta.k==='port')idx=features.findIndex(f=>f.k==='port'&&f.x===meta.x&&f.y===meta.y&&f.dest===meta.dest&&(meta.doorIndex===null||f.doorIndex===meta.doorIndex));
+    else if(meta.k==='otherLayer')idx=features.findIndex(f=>f.k==='otherLayer'&&f.otherScene===meta.otherScene&&f.otherDoorIndex===meta.otherDoorIndex);
+    else if(meta.k==='control')idx=features.findIndex(f=>f.k==='control'&&f.control===meta.control&&f.x===meta.x&&f.y===meta.y);
+    else if(meta.k==='guideSite')idx=features.findIndex(f=>f.k==='guideSite'&&f.guideKey===meta.guideKey);
+    else idx=features.findIndex(f=>f.k===meta.k&&f.x===meta.x&&f.y===meta.y);
+    if(idx>=0)return idx;
+  }
+  return Number.isInteger(fallbackIndex)&&fallbackIndex>=0&&fallbackIndex<features.length?fallbackIndex:-1;
+}
+function sanitizeDoorVisit(raw){
+  if(!raw||typeof raw!=='object'||!raw.trip)return null;
+  const t=raw.trip;
+  if(!plans[t.from]?.doorInfo?.[t.door]||!plans[t.dest]||!validPoint(t.source)||!validPoint(t.point))return null;
+  const trip={from:t.from,door:t.door,source:[...t.source],dest:t.dest,point:[...t.point],dir:t.dir??0};
+  const preview=raw.preview&&typeof raw.preview==='object'?{condition:String(raw.preview.condition||''),mechanism:raw.preview.mechanism||undefined}:undefined;
+  return {trip,preview,original:validPoint(raw.original)?[...raw.original]:null,report:String(raw.report||''),refreshSen:!!raw.refreshSen};
+}
+function sanitizeArrival(raw){
+  if(!raw||typeof raw!=='object'||!validPoint(raw.point))return null;
+  return {point:[...raw.point],from:String(raw.from||''),needsRing:!!raw.needsRing};
+}
+function sanitizeGuidedCells(raw){
+  const out={};
+  if(raw&&typeof raw==='object')for(const [k,v] of Object.entries(raw))if(validPoint(v))out[k]=[...v];
+  return out;
+}
+function snapshotHistory(h){
+  return {selected:h.selected,sheet:h.sheet,mode:h.mode,mainSurface:h.mainSurface,sceneDetails:!!h.sceneDetails,
+    start:h.start,end:h.end,sen:h.sen,metDorothy:!!h.metDorothy,activeLeg:h.activeLeg,wardRouteStart:h.wardRouteStart,
+    zoom:h.zoom,center:[...h.center],trailGroup:h.trailGroup,trailRoute:h.trailRoute,trailStepIndex:h.trailStepIndex,
+    trailOpen:!!h.trailOpen,scrollY:h.scrollY||0,detailScroll:h.detailScroll||0,bookScroll:h.bookScroll||0,
+    trailPicking:!!h.trailPicking,trailWardOrigin:h.trailWardOrigin,roomList:[...h.roomList],roomIndex:h.roomIndex,
+    roomOwner:h.roomOwner,roomTarget:serializeTarget(h.roomTarget),localHint:h.localHint||'',doorVisit:h.doorVisit||null,
+    chosen:h.chosen,npc:h.npc||null,chosenPoint:h.chosenPoint||null,focusMap:!!h.focusMap,arrival:h.arrival||null,
+    manualCamera:h.manualCamera||null,activePart:h.activePart||null,sewerFrom:h.sewerFrom??0,sewerTo:h.sewerTo??3,
+    guidedCells:h.guidedCells||{}};
+}
+function restoreHistoryEntry(raw){
+  if(!raw||typeof raw!=='object'||!places[raw.selected])return null;
+  const list=Array.isArray(raw.roomList)?raw.roomList.filter(id=>!!plans[id]):[];
+  if(!list.length)return null;
+  const entryMode=raw.mode==='route'?'route':'place';
+  const entryStart=places[raw.start]?raw.start:5,entryEnd=places[raw.end]?raw.end:25;
+  const entryRoute=entryMode==='route'&&raw.sen===sen&&!!raw.metDorothy===metDorothy?(directions(entryStart,entryStart===17&&entryEnd!==17?9:entryEnd)||[]):[];
+  return {
+    selected:raw.selected,sheet:Number.isInteger(raw.sheet)&&sheets[raw.sheet]?raw.sheet:sheetFor(raw.selected),
+    mode:entryMode,mainSurface:raw.mainSurface==='world'?'world':'scene',sceneDetails:!!raw.sceneDetails,
+    start:entryStart,end:entryEnd,route:entryRoute,sen:Number.isFinite(raw.sen)?raw.sen:100,metDorothy:!!raw.metDorothy,
+    activeLeg:Math.max(0,Math.min(Number(raw.activeLeg)||0,Math.max(0,entryRoute.length-1))),
+    wardRouteStart:wardRooms().has(raw.wardRouteStart)?raw.wardRouteStart:'desk',
+    zoom:Number.isFinite(raw.zoom)?Math.max(1,Math.min(3,raw.zoom)):1,
+    center:validPoint(raw.center)?raw.center:[470,300],
+    trailGroup:Number.isInteger(raw.trailGroup)&&trails.groups[raw.trailGroup]?raw.trailGroup:0,
+    trailRoute:Number.isInteger(raw.trailRoute)?raw.trailRoute:0,
+    trailStepIndex:Math.max(0,Number(raw.trailStepIndex)||0),trailOpen:!!raw.trailOpen,
+    scrollY:Math.max(0,Number(raw.scrollY)||0),detailScroll:Math.max(0,Number(raw.detailScroll)||0),bookScroll:Math.max(0,Number(raw.bookScroll)||0),
+    trailPicking:typeof raw.trailPicking==='boolean'?raw.trailPicking:true,
+    trailWardOrigin:wardRooms().has(raw.trailWardOrigin)?raw.trailWardOrigin:'desk',
+    roomList:list,roomIndex:Math.max(0,Math.min(Number(raw.roomIndex)||0,list.length-1)),
+    roomOwner:raw.roomOwner??null,roomTarget:deserializeTarget(raw.roomTarget),localHint:String(raw.localHint||''),
+    doorVisit:sanitizeDoorVisit(raw.doorVisit),chosen:Number.isInteger(raw.chosen)?raw.chosen:-1,
+    npc:Array.isArray(raw.npc)&&raw.npc.length===2?raw.npc:null,
+    chosenPoint:validPoint(raw.chosenPoint)?raw.chosenPoint:null,focusMap:!!raw.focusMap,
+    arrival:sanitizeArrival(raw.arrival),manualCamera:validCamera(raw.manualCamera),
+    activePart:raw.activePart||null,sewerFrom:Math.max(0,Math.min(3,Number(raw.sewerFrom)||0)),sewerTo:Math.max(0,Math.min(3,Number(raw.sewerTo)||3)),
+    guidedCells:sanitizeGuidedCells(raw.guidedCells)
+  };
+}
+function savePersistedState(){
+  persistTimer=0;
+  if(persistSuspended)return;
+  try{
+    const guideBox=$('localGuide');
+    const payload={
+      v:1,sen,metDorothy,opened:[...openedMechanisms],
+      showWalkways,showMarkers,neutralArt,
+      sheet,selected,mode,mainSurface,sceneDetails,
+      start,end,activeLeg,wardRouteStart,zoom,center:[...center],
+      sewerFrom,sewerTo,roomList:[...roomList],roomIndex,roomOwner,
+      roomTarget:serializeTarget(roomTarget),localHint,guidedCells:{...guidedCells},
+      chosen,chosenMeta:featureMeta(features[chosen]),chosenPoint:chosenPoint?[...chosenPoint]:null,
+      doorVisit,arrival,focusMap,manualCamera,activePart,
+      trailGroup,trailRoute,trailStepIndex,trailPicking,trailWardOrigin,trailOpen:$('trailBook').open,
+      wardDoorsOpen:!!guideBox?.querySelector('.wardDoors')?.open,
+      mechListOpen:!!guideBox?.querySelector('.mechList')?.open,
+      scrollY:window.scrollY||0,detailScroll:$('sceneInfo').scrollTop||0,bookScroll:$('inspector').scrollTop||0,
+      history:viewHistory.slice(-12).map(snapshotHistory)
+    };
+    localStorage.setItem(STORAGE_KEY,JSON.stringify(payload));
+  }catch(_){}
+}
+function scheduleSaveState(){
+  if(persistSuspended)return;
+  clearTimeout(persistTimer);
+  persistTimer=setTimeout(savePersistedState,180);
+}
+function flushSaveState(){
+  clearTimeout(persistTimer);
+  if(!persistSuspended)savePersistedState();
+}
+function clearPersistedState(){
+  clearTimeout(persistTimer);persistTimer=0;
+  try{localStorage.removeItem(STORAGE_KEY);}catch(_){}
+}
+function restoreSavedState(){
+  let saved=null;
+  try{const raw=localStorage.getItem(STORAGE_KEY);if(raw)saved=JSON.parse(raw);}catch(_){}
+  if(!saved||typeof saved!=='object')return false;
+  persistSuspended=true;
+  try{
+    sen=Number.isFinite(saved.sen)?saved.sen:100;
+    metDorothy=!!saved.metDorothy;
+    openedMechanisms.clear();
+    if(Array.isArray(saved.opened))for(const k of saved.opened)if(mechanisms[k])openedMechanisms.add(k);
+    if(typeof saved.showWalkways==='boolean')showWalkways=saved.showWalkways;
+    if(typeof saved.showMarkers==='boolean')showMarkers=saved.showMarkers;
+    if(typeof saved.neutralArt==='boolean')neutralArt=saved.neutralArt;
+    $('sen').value=String(currentSenBand());
+    $('localSen').value=$('sen').value;
+
+    selected=places[saved.selected]?saved.selected:5;
+    sheet=Number.isInteger(saved.sheet)&&sheets[saved.sheet]?saved.sheet:sheetFor(selected);
+    mode=saved.mode==='route'?'route':'place';
+    mainSurface=saved.mainSurface==='world'?'world':'scene';
+    sceneDetails=!!saved.sceneDetails;
+    start=places[saved.start]?saved.start:5;
+    end=places[saved.end]?saved.end:25;
+    wardRouteStart=wardRooms().has(saved.wardRouteStart)?saved.wardRouteStart:'desk';
+    zoom=Number.isFinite(saved.zoom)?Math.max(1,Math.min(3,saved.zoom)):1;
+    center=validPoint(saved.center)?[...saved.center]:[470,300];
+    sewerFrom=Math.max(0,Math.min(3,Number(saved.sewerFrom)||0));
+    sewerTo=Math.max(0,Math.min(3,Number(saved.sewerTo)||3));
+    if(mode==='route'){
+      route=directions(start,start===17&&end!==17?9:end)||[];
+      activeLeg=Math.max(0,Math.min(Number(saved.activeLeg)||0,Math.max(0,route.length-1)));
+    }
+
+    trailGroup=Number.isInteger(saved.trailGroup)&&trails.groups[saved.trailGroup]?saved.trailGroup:0;
+    const routes=trails.groups[trailGroup]?.routes||[];
+    trailRoute=Number.isInteger(saved.trailRoute)&&routes[saved.trailRoute]?saved.trailRoute:0;
+    trailWardOrigin=wardRooms().has(saved.trailWardOrigin)?saved.trailWardOrigin:'desk';
+    trailPicking=typeof saved.trailPicking==='boolean'?saved.trailPicking:true;
+    trailStepIndex=Math.max(0,Number(saved.trailStepIndex)||0);
+    $('trailBook').open=!!saved.trailOpen;
+
+    roomTarget=deserializeTarget(saved.roomTarget);
+    let list=Array.isArray(saved.roomList)?saved.roomList.filter(id=>!!plans[id]):[];
+    let idx=Number.isInteger(saved.roomIndex)?saved.roomIndex:0;
+    if(roomTarget){
+      const expected=roomTarget.ward?roomTarget.r.path:roomTarget.r.kind==='fire'?(roomTarget.back?[101,roomTarget.r.path[0]]:roomTarget.r.path):(roomTarget.back?roomTarget.r.returnGuide:roomTarget.r.guide)?.map(s=>s[0]);
+      if(expected?.length&&(list.length!==expected.length||list.some((id,i)=>id!==expected[i]))){
+        const oldScene=list[idx];
+        list=[...expected];
+        idx=roomTarget.ward?Math.max(0,roomTarget.ward.findIndex(s=>s.key===saved.activePart)):Math.max(0,list.indexOf(oldScene));
+      }
+    }
+    if(!list.length){list=[...places[selected].scenes];idx=0;roomTarget=null;}
+    roomList=list;
+    roomIndex=Math.max(0,Math.min(idx,roomList.length-1));
+    roomOwner=saved.roomOwner??null;
+    localHint=typeof saved.localHint==='string'?saved.localHint:'';
+    guidedCells=sanitizeGuidedCells(saved.guidedCells);
+    doorVisit=sanitizeDoorVisit(saved.doorVisit);
+    const savedArrival=sanitizeArrival(saved.arrival);
+    const savedFocus=!!saved.focusMap;
+    const savedCam=validCamera(saved.manualCamera);
+    const savedChosenPoint=validPoint(saved.chosenPoint)?[...saved.chosenPoint]:null;
+    const currentScene=plans[roomList[roomIndex]];
+    const savedPart=currentScene?.rooms?.some(z=>z.key===saved.activePart)?saved.activePart:null;
+    activePart=savedPart;
+
+    viewHistory=Array.isArray(saved.history)?saved.history.map(restoreHistoryEntry).filter(Boolean):[];
+    $('undoDoor').disabled=!viewHistory.length;
+
+    render(true,savedPart);
+    features=localFeatures(roomList[roomIndex]);
+    chosen=matchFeature(saved.chosenMeta,saved.chosen);
+    chosenPoint=chosen>=0?savedChosenPoint:null;
+    arrival=savedArrival;
+    focusMap=savedFocus;
+    manualCamera=savedCam;
+    activePart=savedPart;
+    if(mainSurface==='scene'){
+      loadRoom(false,savedPart);
+      if(doorVisit?.refreshSen)$('localSen').value='';
+      if(saved.wardDoorsOpen){const d=$('localGuide').querySelector('.wardDoors');if(d)d.open=true;}
+      if(saved.mechListOpen){const d=$('localGuide').querySelector('.mechList');if(d)d.open=true;}
+    }
+    renderTrailBook();
+
+    const sy=Math.max(0,Number(saved.scrollY)||0),ds=Math.max(0,Number(saved.detailScroll)||0),bs=Math.max(0,Number(saved.bookScroll)||0);
+    requestAnimationFrame(()=>{
+      $('sceneInfo').scrollTop=ds;$('inspector').scrollTop=bs;
+      if(sy)window.scrollTo(0,sy);
+    });
+    return true;
+  }catch(_){
+    return false;
+  }finally{
+    persistSuspended=false;
+  }
+}
+function initDefaultView(){
+  mainSurface='world';mode='place';sceneDetails=false;
+  setRooms(places[selected].scenes,places[selected].info,nameOf(selected),null);
+  fit(null,false);render(true);
+}
+function resetSavedState(){
+  clearPersistedState();
+  persistSuspended=true;
+  try{
+    sen=100;metDorothy=false;openedMechanisms.clear();
+    showWalkways=true;showMarkers=true;neutralArt=true;
+    sheet=0;selected=5;mode='place';mainSurface='world';sceneDetails=false;
+    start=5;end=25;route=[];activeLeg=0;wardRouteStart='desk';
+    sewerFrom=0;sewerTo=3;viewHistory=[];guidedCells={};
+    trailGroup=0;trailRoute=0;trailStepIndex=0;trailPicking=true;trailWardOrigin='desk';
+    $('trailBook').open=false;
+    $('sen').value='100';$('localSen').value='100';
+    initDefaultView();renderTrailBook();
+    $('sceneInfo').scrollTop=0;$('inspector').scrollTop=0;window.scrollTo(0,0);
+  }finally{
+    persistSuspended=false;
+  }
+}
+$('resetState').onclick=resetSavedState;
+$('trailBook').addEventListener('toggle',scheduleSaveState);
+$('localGuide').addEventListener('toggle',scheduleSaveState,true);
+window.addEventListener('scroll',scheduleSaveState,{passive:true});
+$('sceneInfo').addEventListener('scroll',scheduleSaveState,{passive:true});
+$('inspector').addEventListener('scroll',scheduleSaveState,{passive:true});
+window.addEventListener('pagehide',flushSaveState);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)flushSaveState();});
+initTrailBook();if(!restoreSavedState()){persistSuspended=true;try{initDefaultView();}finally{persistSuspended=false;}}

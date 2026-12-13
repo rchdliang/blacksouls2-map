@@ -3,10 +3,10 @@
 <body>
 <header class="mast"><div class="brand"><svg aria-hidden="true" viewBox="0 0 38 38"><path d="M19 2 23 13 35 19 23 23 19 36 15 23 2 19 15 14Z" fill="none" stroke="currentColor"/><path d="m19 5 1 14-5-4Zm13 14-13 1 4-5ZM19 33l-1-13 5 3ZM5 19l13-1-3 5Z" fill="currentColor"/><circle cx="19" cy="19" r="12" fill="none" stroke="currentColor" opacity=".5"/></svg><strong>BLACK SOULS <i>II</i></strong><span class="brandDiv"></span><span>路线地图</span></div><div class="headTools"><button id="findOpen"><span aria-hidden="true">⌕</span> 查找地点 / NPC / 路线 <kbd>/</kbd></button><button id="aboutOpen" title="地图说明" aria-label="地图说明">ⓘ</button></div></header>
 <main>
-<div class="heading"><div><h1>不可思议之国</h1></div><div class="travelSettings"><label class="senControl">SEN 档位 <select id="sen" aria-label="当前 SEN 档位"></select></label></div></div>
+<div class="heading"><div><h1>不可思议之国</h1></div><div class="travelSettings"><label class="senControl">SEN 档位 <select id="sen" aria-label="当前 SEN 档位"></select></label><button class="quiet" id="resetState" type="button" title="清除已保存的页面状态与机关勾选，恢复默认位置">重置状态</button></div></div>
 <nav id="sheets" aria-label="区域图页"></nav>
 <div class="spread"><section class="mapCard">
-<div class="mapHead"><button class="quiet mapBack" id="undoDoor" disabled>← 上一视图</button><div class="mapViews" aria-label="地图视图"><button id="viewScene" aria-pressed="true">场景地图</button><button id="viewWorld" aria-pressed="false">区域连接</button></div><div id="sheetHeading"><span class="eyebrow" id="sheetEn"></span><h2 id="sheetName"></h2></div><div class="mapActions"><button class="quiet" id="fallIndex">↘ 落差索引</button><button class="quiet" id="reset" title="适应画面">⛶ <span>全图</span></button></div></div>
+<div class="mapHead"><button class="quiet mapBack" id="undoDoor" disabled>← 上一视图</button><div class="mapViews" aria-label="地图视图"><button id="viewScene" aria-pressed="false">场景地图</button><button id="viewWorld" aria-pressed="true">区域连接</button></div><div id="sheetHeading"><span class="eyebrow" id="sheetEn"></span><h2 id="sheetName"></h2></div><div class="mapActions"><button class="quiet" id="fallIndex">↘ 落差索引</button><button class="quiet" id="reset" title="适应画面">⛶ <span>全图</span></button></div></div>
 <details id="trailBook"><summary>常用路线 <span id="trailSummary"></span></summary>
 <div class="trailBody"><div id="trailGoals" aria-label="选择要去的地方或要开的机关"></div>
 <section id="trailDetail" hidden><div class="trailDetailHead"><h3 id="trailTitle"></h3><button class="quiet" id="trailList">换个目标</button></div>

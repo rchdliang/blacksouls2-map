@@ -66,14 +66,18 @@ function wardItinerary(startKey,goal,required=null){
   }
   return null;
 }
-function openWardGuide(startKey,goal='isolation',required=null,wardBook=false){
-  const steps=wardItinerary(startKey,goal,required);if(!steps)return false;
+function buildWardTarget(startKey,goal='isolation',required=null,wardBook=false,savedBegin=null){
+  const steps=wardItinerary(startKey,goal,required);if(!steps)return null;
   const origin=wardRooms().get(startKey),target=wardRooms().get(goal);
   const guide=steps.map(s=>s.port===-1?[s.scene]:s.action?[s.scene,-3,...mechanisms[s.action].src.slice(1)]:[s.scene,s.port,s.x,s.y]);
   const standard={desk:[14,23],floor1:[21,43],lever:[53,23],equipment:[10,9],floor2:[5,18],diary:[148,23],blackHall:[40,28],floor3:[10,44],floor4:[30,38],isolation:[12,117]};
   const arrived=doorVisit?.trip.dest===origin.id&&containsTile(origin,...doorVisit.trip.point)?doorVisit.trip.point:null;
-  const begin=arrived||standard[startKey];
-  const l={from:origin.id,to:target.id,back:false,ward:steps,begin,required,wardBook,r:{a:origin.id,b:target.id,kind:'walk',guide,f:'',r:'',senForward:{witch:'house',ruins:'ruins'}[goal],path:steps.map(s=>s.scene)}};
+  const begin=savedBegin||arrived||standard[startKey];
+  return {from:origin.id,to:target.id,back:false,ward:steps,begin,required,wardBook,r:{a:origin.id,b:target.id,kind:'walk',guide,f:'',r:'',senForward:{witch:'house',ruins:'ruins'}[goal],path:steps.map(s=>s.scene)}};
+}
+function openWardGuide(startKey,goal='isolation',required=null,wardBook=false){
+  const l=buildWardTarget(startKey,goal,required,wardBook);if(!l)return false;
+  const origin=wardRooms().get(startKey),target=wardRooms().get(goal);
   openLocal(l.r.path,'',origin.name+' → '+target.name,l);
   return true;
 }
