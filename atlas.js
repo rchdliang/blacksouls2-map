@@ -701,21 +701,26 @@ function drawPlan(){
   const dpr=Math.min(devicePixelRatio||1,2),cw=Math.round(w*dpr),ch=Math.round(h*dpr);
   if(c.width!==cw||c.height!==ch){c.width=cw;c.height=ch;}
   const ctx=c.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
-  const slice=p.rooms?.length>1?currentPart():null,frame=slice?partFrame(slice):sceneArt.scenes[id].frame||[0,0,p.w,p.h],base=Math.min((w-20)/frame[2],(h-20)/frame[3],40);
+  const crop=p.crop||null,slice=p.rooms?.length>1?currentPart():null,frame=slice?partFrame(slice):crop||sceneArt.scenes[id].frame||[0,0,p.w,p.h],base=Math.min((w-20)/frame[2],(h-20)/frame[3],40);
   const f=activeFeature(),point=arrival?.point||(f?.k==='fogReturn'&&chosenPoint)||(f?[f.x,f.y]:doorVisit?.trip.point);
   const defaultCenter=[frame[0]+frame[2]/2,frame[1]+frame[3]/2];
   const fitted=!manualCamera&&!(focusMap&&point);
   let scale=base,center=defaultCenter;
   if(manualCamera){scale=manualCamera.scale;center=manualCamera.center;}
   else if(focusMap&&point){scale=Math.max(base,24);center=[point[0]+.5,point[1]+.5];}
-  const origin=(size,dim,index)=>{
+  const bounds=crop||[0,0,p.w,p.h];
+  const origin=(size,index)=>{
     const preferred=size/2-center[index]*scale;
     if(fitted)return preferred;
-    return dim*scale<size?(size-dim*scale)/2:Math.max(size-8-dim*scale,Math.min(8,preferred));
+    const start=bounds[index],span=bounds[index+2];
+    return span*scale<size?(size-span*scale)/2-start*scale:Math.max(size-8-(start+span)*scale,Math.min(8-start*scale,preferred));
   };
-  const ox=origin(w,p.w,0),oy=origin(h,p.h,1);
+  const ox=origin(w,0),oy=origin(h,1);
   localSize={ox,oy,scale,base,w,h};
-  function clipPart(){if(!slice)return;ctx.beginPath();for(const [x,y,cw,ch] of slice.rects)ctx.rect(ox+x*scale,oy+y*scale,cw*scale,ch*scale);ctx.clip();}
+  function clipPart(){
+    if(slice){ctx.beginPath();for(const [x,y,cw,ch] of slice.rects)ctx.rect(ox+x*scale,oy+y*scale,cw*scale,ch*scale);ctx.clip();}
+    else if(crop){ctx.beginPath();ctx.rect(ox+crop[0]*scale,oy+crop[1]*scale,crop[2]*scale,crop[3]*scale);ctx.clip();}
+  }
   ctx.fillStyle='#101411';ctx.fillRect(0,0,w,h);ctx.save();clipPart();
   const ready=drawSceneArt(ctx,id,ox,oy,scale,w,h,dpr);
   if(p.fogReturn)paintFogBoundary(ctx,p.fogReturn,p.w,ox,oy,scale);
