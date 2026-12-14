@@ -265,6 +265,7 @@ function areaRooms(id,scene){
   return rooms.includes(scene)?[...rooms]:[...rooms,scene];
 }
 function openLocal(list,hint='',owner=null,target=null,part=null,point=null){
+  if(!target&&list.length===1)list=[primaryScene(list[0])];
   rememberView();setRooms(list,hint,owner,target);
   mainSurface='scene';sceneDetails=true;
   selectScenePlace(list[0],point,target?.from??selected);
@@ -304,52 +305,29 @@ const doorLandmarks={
   '52/18/40':'介绍所南门','56/39/52':'回娼馆街的出口','69/42/5':'二楼右上角的门',
   '67/148/24':'助言旁的南口','68/40/28':'楼梯间的折返门','160/14/21':'输入密码后出现的门'
 };
-const heightLayers={
-  347:{ground:347,roof:409,kind:'ground',other:409,otherLabel:'屋顶层'},
-  409:{ground:347,roof:409,kind:'roof',other:347,otherLabel:'地面层'},
-  349:{ground:349,roof:410,kind:'ground',other:410,otherLabel:'屋顶层'},
-  410:{ground:349,roof:410,kind:'roof',other:349,otherLabel:'地面层'},
-};
-function switchHeightLayer(targetScene,targetDoorIndex=-1){
-  const cur=roomList[roomIndex];
-  if(cur===targetScene&&targetDoorIndex<0)return;
-  rememberView();
-  const savedCam=manualCamera?{scale:manualCamera.scale,center:[...manualCamera.center]}:null;
-  const inList=roomList.indexOf(targetScene);
-  if(!roomTarget&&inList>=0){
-    roomIndex=inList;doorVisit=null;arrival=null;
-  }else{
-    selectScenePlace(targetScene,null,selected);
-    setRooms(areaRooms(selected,targetScene),'',nameOf(selected),null);
-    roomIndex=roomList.indexOf(targetScene);
-  }
-  mainSurface='scene';sceneDetails=true;
-  render(true);
-  manualCamera=savedCam;
-  if(targetDoorIndex>=0&&features[targetDoorIndex]){
-    chosen=targetDoorIndex;chosenPoint=null;focusMap=false;
-    $('feature').value=String(chosen);updateFeature();
-  }
-  drawPlan();revealScene();
-}
-function localFeatures(id){
+const pairedScene={347:409,409:347,349:410,410:349};
+const primaryScene=id=>id===409?347:id===410?349:id;
+function localFeatures(id,includePaired=!roomTarget){
   const p=plans[id],result=[];
-  for(const [doorIndex,[dest,x,y,tx,ty]] of p.ports.entries()){
-    const meta=p.doorInfo[doorIndex];
-    const [rule,configuredName]=p.portRules?.[[dest,x,y].join('/')]||[];
-    const landmark=configuredName||doorLandmarks[[id,x,y].join('/')];
-    const senOK=senAllows(rule),expired=meta.closedAfter&&flagOpen(meta.closedAfter),progressOK=flagOpen(meta.mechanism)&&!expired,allowed=senOK&&progressOK;
-    const name=roomNameAt(dest,tx,ty);
-    const label=meta.label||(id!==dest?name:landmark||'通往'+labelPos(tx,ty,p)+'的出口');
-    let desc=(meta.hint?meta.hint+' ':'')+(landmark&&!meta.hint?landmark+'。':'')+'落点在'+name+'。';
-    if(rule)desc+=(senOK?'当前 SEN 条件满足。':'当前 SEN 条件不满足。')+'入口条件为 '+senRules[rule].label+'。';
-    if(meta.mechanism)desc+=' '+mechanisms[meta.mechanism].text+(expired?' 已取得武器，去路已关闭。':progressOK?' 当前按已开通显示。':'');
-    const conditions=[rule&&senRules[rule].label,meta.mechanism&&(expired?'取得武器后关闭':mechanisms[meta.mechanism].short),
-      id===12&&dest===66?(sen<=0?'朝上调查一次':'调查 22 次后再按门'):null, meta.condition,meta.branch].filter(Boolean);
-    const condition=conditions.join(' · ');
-    const state=expired?'已关闭':!allowed?'当前不通':meta.mechanism?'已开通':'';
-    result.push({k:'port',x,y,dest,rule,allowed,condition,state,mechanism:meta.mechanism,activates:meta.activates,doorIndex,scene:id,cells:meta.cells,branch:meta.branch,routeOnly:meta.routeOnly,mapLabel:label,title:(state?state+' · ':'出口 · ')+label+(condition?'（'+condition+'）':''),desc});
+  function addPorts(sceneId,sp,isPaired=false){
+    for(const [doorIndex,[dest,x,y,tx,ty]] of sp.ports.entries()){
+      const meta=sp.doorInfo[doorIndex];
+      const [rule,configuredName]=sp.portRules?.[[dest,x,y].join('/')]||[];
+      const landmark=configuredName||doorLandmarks[[sceneId,x,y].join('/')];
+      const senOK=senAllows(rule),expired=meta.closedAfter&&flagOpen(meta.closedAfter),progressOK=flagOpen(meta.mechanism)&&!expired,allowed=senOK&&progressOK;
+      const name=roomNameAt(dest,tx,ty);
+      const label=meta.label||(sceneId!==dest?name:landmark||'通往'+labelPos(tx,ty,sp)+'的出口');
+      let desc=(meta.hint?meta.hint+' ':'')+(landmark&&!meta.hint?landmark+'。':'')+'落点在'+name+'。';
+      if(rule)desc+=(senOK?'当前 SEN 条件满足。':'当前 SEN 条件不满足。')+'入口条件为 '+senRules[rule].label+'。';
+      if(meta.mechanism)desc+=' '+mechanisms[meta.mechanism].text+(expired?' 已取得武器，去路已关闭。':progressOK?' 当前按已开通显示。':'');
+      const conditions=[rule&&senRules[rule].label,meta.mechanism&&(expired?'取得武器后关闭':mechanisms[meta.mechanism].short),
+        sceneId===12&&dest===66?(sen<=0?'朝上调查一次':'调查 22 次后再按门'):null, meta.condition,meta.branch].filter(Boolean);
+      const condition=conditions.join(' · ');
+      const state=expired?'已关闭':!allowed?'当前不通':meta.mechanism?'已开通':'';
+      result.push({k:'port',x,y,dest,rule,allowed,condition,state,mechanism:meta.mechanism,activates:meta.activates,doorIndex,scene:sceneId,cells:meta.cells,branch:meta.branch,routeOnly:meta.routeOnly,pairedStair:isPaired&&dest===id,mapLabel:label,title:(state?state+' · ':'出口 · ')+label+(condition?'（'+condition+'）':''),desc});
+    }
   }
+  addPorts(id,p,false);
   if(sen<=0)for(const [x,y] of p.chess||[])result.push({k:'chess',x,y,title:'挡路棋子 · '+labelPos(x,y,p),desc:'SEN ≤ 0 时出现在这里。可与棋子战斗，击败后可以通过。'});
   for(const [x,y] of p.fire)result.push({k:'fire',x,y,title:'篝火',desc:'场景内的篝火位置。'});
   for(const [x,y,title] of p.landmarks||[])if(!p.controls?.some(c=>c[0]===x&&c[1]===y))result.push({k:'site',x,y,title,desc:'步道通往这个地标。'});
@@ -381,23 +359,7 @@ function localFeatures(id){
     result.push({k:'npc',x:site.x,y:site.y,personId,siteId,mapLabel:name,title:'NPC · '+name,
       desc:site.note+(condition?'　'+condition:''),senRestricted:!!site.rule&&!senAllows(site.rule)});
   }
-  const layer=heightLayers[id];
-  if(layer){
-    const otherPlan=plans[layer.other];
-    for(const [otherDoorIndex,[dest,x,y,tx,ty]] of otherPlan.ports.entries()){
-      if(dest===id||result.some(f=>f.x===x&&f.y===y))continue;
-      const meta=otherPlan.doorInfo[otherDoorIndex];
-      const name=meta.label||roomNameAt(dest,tx,ty);
-      result.push({
-        k:'otherLayer',x,y,otherScene:layer.other,otherDoorIndex,
-        condition:'位于'+layer.otherLabel+' · 点击切层查看',
-        mapLabel:layer.otherLabel+' · '+name,
-        title:layer.otherLabel+'出口 · '+name,
-        desc:'此出口位于'+layer.otherLabel+'（'+otherPlan.n+'），与当前'+
-          (layer.kind==='ground'?'地面层':'屋顶层')+'共用同一街区画面，但无法从当前高度直接通过。点击切换至'+layer.otherLabel+'查看并进入。'
-      });
-    }
-  }
+  if(includePaired&&pairedScene[id])addPorts(pairedScene[id],plans[pairedScene[id]],true);
   const names=new Map();for(const f of result){if(!names.has(f.title))names.set(f.title,[]);names.get(f.title).push(f);}
   for(const group of names.values())if(group.length>1){
     const horizontal=Math.max(...group.map(f=>f.x))-Math.min(...group.map(f=>f.x))>=Math.max(...group.map(f=>f.y))-Math.min(...group.map(f=>f.y));
@@ -517,10 +479,10 @@ function activeFeature(){
   return {...f,x,y,t:t[0]?t:[roomList[roomIndex],x+t[1],y+t[2]]};
 }
 function backAtDoor(trip){
-  const p=plans[trip.dest],[x,y]=trip.point;
+  const [x,y]=trip.point;
   const behind={2:[0,-1],4:[1,0],6:[-1,0],8:[0,1]}[trip.dir];
   const results=[];
-  for(const f of localFeatures(trip.dest)){
+  for(const f of localFeatures(primaryScene(trip.dest),true)){
     if(f.k!=='port')continue;
     let best=null;
     for(const c of f.cells){
@@ -539,11 +501,12 @@ function returnText(trip,back){
     const old=partAt(trip.from,...trip.source);
     return '回头通往'+part.name+(part.key===old?.key?'（回到原房间）':'');
   }
-  if(back.dest===trip.dest&&back.dest!==trip.from)return '仍在'+plans[back.dest].n+'，落到'+labelPos(...back.point,plans[back.dest]);
-  if(back.dest!==trip.from)return '通往'+plans[back.dest].n+'（换到另一场景）';
+  const backDest=primaryScene(back.dest),tripDest=primaryScene(trip.dest),tripFrom=primaryScene(trip.from);
+  if(backDest===tripDest&&backDest!==tripFrom)return '仍在'+plans[backDest].n+'，落到'+labelPos(...back.point,plans[backDest]);
+  if(backDest!==tripFrom)return '通往'+plans[backDest].n+'（换到另一场景）';
   const original=plans[trip.from].doorInfo[trip.door].cells;
   const nearby=original.some(([x,y])=>Math.abs(x-back.point[0])+Math.abs(y-back.point[1])<=1);
-  return (nearby?'回到原门旁':'回到同一场景的另一处')+' · '+plans[back.dest].n;
+  return (nearby?'回到原门旁':'回到同一场景的另一处')+' · '+plans[backDest].n;
 }
 function returnPreview(trip){
   if(trip.from===17&&trip.dest===9)return '返回学院时 SEN 随机增加 6～600。请按返院后的数值判断望远镜是否可用。';
@@ -553,8 +516,9 @@ function returnPreview(trip){
     const note=[f.branch,!f.allowed?(f.mechanism?'需先操作'+mechanisms[f.mechanism].label:senRules[f.rule]?.label||'当前条件不通'):''].filter(Boolean).join('，');
     return prefix+' · '+returnText(trip,back)+(note?'（'+note+'）':'')+'。';
   }).join('<br>');
-  const elsewhere=localFeatures(trip.dest).filter(f=>f.k==='port'&&f.dest===trip.from&&trip.from!==trip.dest);
-  if(elsewhere.length===1)return '落点旁没有已核实的返门。通往'+plans[trip.from].n+'的出口在本场景'+labelPos(elsewhere[0].x,elsewhere[0].y,plans[trip.dest])+'。';
+  const dest=primaryScene(trip.dest),from=primaryScene(trip.from);
+  const elsewhere=localFeatures(dest,true).filter(f=>f.k==='port'&&primaryScene(f.dest)===from&&from!==dest);
+  if(elsewhere.length===1)return '落点旁没有已核实的返门。通往'+plans[from].n+'的出口在本场景'+labelPos(elsewhere[0].x,elsewhere[0].y,plans[dest])+'。';
   return '落点旁没有已核实的返门。';
 }
 function rememberView(){
@@ -569,10 +533,11 @@ function showDoorLanding(trip,record=true,preview=doorVisit?.preview){
   if(!preview&&trip.from===21&&trip.dest===70)metDorothy=true;
   const previous=preview?null:doorVisit?.trip;
   const turning=previous&&backAtDoor(previous).some(o=>o.trip.door===trip.door&&o.trip.dest===trip.dest&&o.trip.source[0]===trip.source[0]&&o.trip.source[1]===trip.source[1]);
-  selectScenePlace(trip.dest,trip.point);
-  roomList=areaRooms(selected,trip.dest);roomIndex=roomList.indexOf(trip.dest);roomTarget=null;roomOwner='按门探索';localHint='';
+  const landing=primaryScene(trip.dest);
+  selectScenePlace(landing,trip.point);
+  roomList=areaRooms(selected,landing);roomIndex=roomList.indexOf(landing);roomTarget=null;roomOwner='按门探索';localHint='';
   mainSurface='scene';sceneDetails=true;
-  const displaced=turning&&previous.from===trip.dest&&!plans[previous.from].doorInfo[previous.door].cells.some(([x,y])=>Math.abs(x-trip.point[0])+Math.abs(y-trip.point[1])<=1);
+  const displaced=turning&&primaryScene(previous.from)===landing&&!plans[previous.from].doorInfo[previous.door].cells.some(([x,y])=>Math.abs(x-trip.point[0])+Math.abs(y-trip.point[1])<=1);
   doorVisit={trip,preview,original:displaced?previous.source:null,report:turning?returnText(previous,trip):'',refreshSen:!preview&&trip.from===17&&trip.dest===9};
   manualCamera=null;
   render(true);$('sceneInfo').scrollTop=0;revealScene();
@@ -594,7 +559,6 @@ function useMapFeature(index,point=null,explicit=false){
   sceneDetails=true;adjustMode();
   selectFeature(index,point);
   const f=activeFeature();
-  if(f?.k==='otherLayer'){switchHeightLayer(f.otherScene,f.otherDoorIndex);return;}
   if(f?.k==='fogReturn')return;
   if(f?.k==='control'&&guideAction(roomIndex)===f.control){openedMechanisms.add(f.control);navigateRoom(roomIndex+1,null,false);return;}
   if(f?.t&&f.t[0]!==roomList[roomIndex]){showFallLanding(f,false);return;}
@@ -725,13 +689,6 @@ function drawPlan(){
   if(p.fogReturn)paintFogBoundary(ctx,p.fogReturn,p.w,ox,oy,scale);
   ctx.restore();
   $('fogLegend').hidden=!p.fogReturn;
-  const layer=heightLayers[id];
-  $('layerLegend').hidden=!layer;
-  const ls=$('layerSwitch');ls.hidden=!layer;
-  if(layer){
-    ls.querySelector('[data-layer="ground"]').setAttribute('aria-pressed',String(layer.kind==='ground'));
-    ls.querySelector('[data-layer="roof"]').setAttribute('aria-pressed',String(layer.kind==='roof'));
-  }
   c.dataset.scene=id;c.dataset.ready=String(ready);$('artStatus').hidden=ready;
   $('artFit').setAttribute('aria-pressed',String(fitted));
   $('artTone').setAttribute('aria-pressed',String(!neutralArt));$('artTone').hidden=!p.tone;
@@ -746,9 +703,9 @@ function drawPlan(){
     else if(f&&roomTarget&&senAllows(legRule(roomTarget))&&(f.k==='port'&&f.allowed||['control','site','guideSite','fire'].includes(f.k))){
       const start=entries[0]||p.fire[0];if(start)highlight=routeOnRoads(id,start,[f.x,f.y],f.doorIndex??null);
     }
-    ctx.save();clipPart();paintWalkways(ctx,id,xy,scale,highlight);ctx.restore();
+    ctx.save();clipPart();paintWalkways(ctx,id,xy,scale,highlight);if(!roomTarget&&pairedScene[id])paintWalkways(ctx,pairedScene[id],xy,scale,null);ctx.restore();
   }
-  const colors={port:'#345f80',inlet:'#44867a',boundary:'#345f80',fire:'#b46a2a',ring:'#ae4733',safe:'#367d62',chess:'#805768',site:'#427567',guideSite:'#966524',control:'#b77920',gateNote:'#bd874d',npc:'#744789',fogReturn:'#a33f35',otherLayer:'#566f87'};
+  const colors={port:'#345f80',inlet:'#44867a',boundary:'#345f80',fire:'#b46a2a',ring:'#ae4733',safe:'#367d62',chess:'#805768',site:'#427567',guideSite:'#966524',control:'#b77920',gateNote:'#bd874d',npc:'#744789',fogReturn:'#a33f35'};
   function mark(feat,active){
     if(!feat||feat.routeOnly||!isVisibleFeature(feat)||!markerEnabled(feat))return;const [x,y]=xy(feat.x,feat.y),size=Math.max(2.6,Math.min(6.5,scale*.72));
     ctx.fillStyle=colors[feat.k];ctx.strokeStyle='#fffdf2';ctx.lineWidth=1;
@@ -762,10 +719,6 @@ function drawPlan(){
       for(const [px,py] of feat.points){const [tx,ty]=xy(px,py);ctx.globalAlpha=active?1:.7;ctx.fillRect(tx-scale*.51,ty-scale*.45,scale*1.03,Math.max(2,scale*.9));}ctx.globalAlpha=1;
       ctx.beginPath();ctx.moveTo(x-size,y-size/2);ctx.lineTo(x+size,y-size/2);ctx.lineTo(x,y+size);ctx.closePath();ctx.fill();ctx.stroke();
     }else if(feat.k==='port'&&feat.allowed===false){ctx.fillStyle='#f3e9e4';ctx.fillRect(x-size,y-size,2*size,2*size);ctx.strokeStyle='#805768';ctx.strokeRect(x-size,y-size,2*size,2*size);ctx.beginPath();ctx.moveTo(x-size,y-size);ctx.lineTo(x+size,y+size);ctx.moveTo(x+size,y-size);ctx.lineTo(x-size,y+size);ctx.stroke();}
-    else if(feat.k==='otherLayer'){
-      ctx.save();ctx.fillStyle='rgba(219,228,236,.92)';ctx.strokeStyle='#4f6982';ctx.lineWidth=1.4;ctx.setLineDash([3,2]);
-      ctx.fillRect(x-size,y-size,2*size,2*size);ctx.strokeRect(x-size,y-size,2*size,2*size);ctx.restore();
-    }
     else if(feat.k==='port'||feat.k==='boundary'){if(feat.condition)ctx.fillStyle='#97642e';ctx.fillRect(x-size,y-size,2*size,2*size);ctx.strokeRect(x-size,y-size,2*size,2*size);}
     else{ctx.beginPath();ctx.arc(x,y,size,0,Math.PI*2);ctx.fill();ctx.stroke();}
     if(active){ctx.beginPath();ctx.strokeStyle='#512e3b';ctx.lineWidth=2;ctx.arc(x,y,size+4,0,Math.PI*2);ctx.stroke();}
@@ -778,6 +731,7 @@ function drawPlan(){
     const [sx,sy]=xy(x,y);ctx.beginPath();ctx.arc(sx,sy,7,0,Math.PI*2);ctx.fillStyle='#faf7e9';ctx.fill();ctx.strokeStyle='#345549';ctx.lineWidth=1.5;ctx.stroke();ctx.fillStyle='#345549';ctx.font='bold 10px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('进',sx,sy+.5);
   }
   if(f?.t&&f.t[0]===id){segment([f.x,f.y],f.t.slice(1),'#583648',[3,3],1.8);const [x,y]=xy(f.t[1],f.t[2]);ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);ctx.strokeStyle='#583648';ctx.lineWidth=2;ctx.stroke();}
+  if(id===347&&!roomTarget)segment([13,46],[16,40],'#e8dbaf',[3,3],1.6);
   mark(f,true);
   if(f?.k==='fogReturn'&&chosenPoint){
     const [x,y]=chosenPoint;ctx.strokeStyle='#fff7d9';ctx.lineWidth=2;
@@ -794,18 +748,19 @@ function drawPlan(){
   for(const [index,feat] of features.entries()){
     const current=chosen===index;
     if(feat.routeOnly||!isVisibleFeature(feat)||!markerEnabled(feat))continue;
+    if(feat.pairedStair&&!current)continue;
     if(feat.k==='inlet'&&!current)continue;
     if(feat.k==='ring'&&!feat.mapLabel)continue;
     if(!['port','inlet','boundary','fire','ring','site','control'].includes(feat.k)&&!feat.mapLabel&&!(feat.k==='gateNote'&&(id===134||feat.source))&&!current)continue;
     let text=feat.k==='fire'?'篝火':feat.k==='port'?
       feat.mapLabel:feat.title;
     if(feat.t&&feat.mapLabel)text=feat.mapLabel;
-    if(feat.k==='boundary'||feat.k==='npc'||feat.k==='fogReturn'||feat.k==='otherLayer')text=feat.mapLabel;
+    if(feat.k==='boundary'||feat.k==='npc'||feat.k==='fogReturn')text=feat.mapLabel;
     if(id===5&&feat.dest===2)text=feat.x>57?'北区 · 东侧小路':'北区 · 主路';
     if(feat.k==='port'&&feat.allowed===false)text+=' ×';
     const [sx,sy]=xy(current&&f?f.x:feat.x,current&&f?f.y:feat.y);
     const bossDoor=activePart==='floor2'&&feat.x===42&&feat.y===5||activePart==='floor3'&&feat.x===30&&feat.y===44||activePart==='floor4'&&feat.dest===85;
-    labels.push({x:sx,y:sy,text,index,condition:feat.k==='ring'?null:feat.condition,inlet:feat.k==='inlet',door:feat.k==='port'||feat.k==='boundary',disabled:feat.allowed===false,fire:feat.k==='fire',ring:feat.k==='ring',otherLayer:feat.k==='otherLayer',priority:current?-1:bossDoor?0:feat.k==='port'||feat.k==='boundary'?1:feat.k==='inlet'?3:2});
+    labels.push({x:sx,y:sy,text,index,condition:feat.k==='ring'?null:feat.condition,inlet:feat.k==='inlet',door:feat.k==='port'||feat.k==='boundary',disabled:feat.allowed===false,fire:feat.k==='fire',ring:feat.k==='ring',priority:current?-1:bossDoor?0:feat.k==='port'||feat.k==='boundary'?1:feat.k==='inlet'?3:2});
   }
   labels.sort((a,b)=>a.priority-b.priority);
   const toolsBox=$('artFit').parentElement,reserved=[{x:0,y:h-toolsBox.offsetHeight-14,w:toolsBox.offsetWidth+14,h:toolsBox.offsetHeight+14}];
@@ -964,11 +919,6 @@ wsvg.onclick=e=>{if(!moved)pickNode(e);};wsvg.onkeydown=e=>{if(e.key==='Enter'||
 $('plus').onclick=()=>setZoom(zoom*1.35);$('minus').onclick=()=>setZoom(zoom/1.35);$('reset').onclick=()=>fit(null,false);
 function chooseRoom(value){const [n,key]=value.split(':');navigateRoom(+n,key||null);}
 $('room').onchange=e=>chooseRoom(e.target.value);$('roomPrev').onclick=()=>chooseRoom($('room').options[$('room').selectedIndex-1].value);$('roomNext').onclick=()=>chooseRoom($('room').options[$('room').selectedIndex+1].value);$('feature').onchange=e=>useMapFeature(+e.target.value,null,true);
-$('layerSwitch').onclick=e=>{
-  const b=e.target.closest('[data-layer]');if(!b)return;
-  const layer=heightLayers[roomList[roomIndex]];if(!layer)return;
-  switchHeightLayer(layer[b.dataset.layer]);
-};
 $('featureInfo').onclick=e=>{
   if(e.target.id==='locateFogReturn'){rememberView();manualCamera=null;focusMap=true;selectFeature(chosen);revealScene();return;}
   const others=e.target.closest('[data-npc-locations]');if(others){showSearch(npcs[+others.dataset.npcLocations].name,'npc');return;}
@@ -1092,14 +1042,13 @@ function deserializeTarget(spec){
 }
 function featureMeta(f){
   if(!f)return null;
-  return {k:f.k,x:f.x,y:f.y,dest:f.dest??null,doorIndex:f.doorIndex??null,personId:f.personId??null,siteId:f.siteId??null,control:f.control??null,guideKey:f.guideKey??null,otherScene:f.otherScene??null,otherDoorIndex:f.otherDoorIndex??null};
+  return {k:f.k,x:f.x,y:f.y,dest:f.dest??null,doorIndex:f.doorIndex??null,scene:f.scene??null,personId:f.personId??null,siteId:f.siteId??null,control:f.control??null,guideKey:f.guideKey??null};
 }
 function matchFeature(meta,fallbackIndex){
   if(meta&&typeof meta==='object'){
     let idx=-1;
     if(meta.k==='npc')idx=features.findIndex(f=>f.k==='npc'&&f.personId===meta.personId&&f.siteId===meta.siteId);
-    else if(meta.k==='port')idx=features.findIndex(f=>f.k==='port'&&f.x===meta.x&&f.y===meta.y&&f.dest===meta.dest&&(meta.doorIndex===null||f.doorIndex===meta.doorIndex));
-    else if(meta.k==='otherLayer')idx=features.findIndex(f=>f.k==='otherLayer'&&f.otherScene===meta.otherScene&&f.otherDoorIndex===meta.otherDoorIndex);
+    else if(meta.k==='port')idx=features.findIndex(f=>f.k==='port'&&f.x===meta.x&&f.y===meta.y&&f.dest===meta.dest&&(meta.scene===undefined||meta.scene===null||f.scene===meta.scene)&&(meta.doorIndex===null||f.doorIndex===meta.doorIndex));
     else if(meta.k==='control')idx=features.findIndex(f=>f.k==='control'&&f.control===meta.control&&f.x===meta.x&&f.y===meta.y);
     else if(meta.k==='guideSite')idx=features.findIndex(f=>f.k==='guideSite'&&f.guideKey===meta.guideKey);
     else idx=features.findIndex(f=>f.k===meta.k&&f.x===meta.x&&f.y===meta.y);
@@ -1139,8 +1088,11 @@ function restoreHistoryEntry(raw){
   if(!raw||typeof raw!=='object')return null;
   const mapped=raw.selected===20||raw.selected===70?12:raw.selected;
   if(!places[mapped])return null;
-  const list=Array.isArray(raw.roomList)?raw.roomList.filter(id=>!!plans[id]):[];
+  let list=Array.isArray(raw.roomList)?raw.roomList.filter(id=>!!plans[id]):[];
   if(!list.length)return null;
+  const histTarget=deserializeTarget(raw.roomTarget);
+  let histIndex=Math.max(0,Math.min(Number(raw.roomIndex)||0,list.length-1));
+  if(!histTarget){const oldScene=list[histIndex];list=[...new Set(list.map(primaryScene))];histIndex=Math.max(0,list.indexOf(primaryScene(oldScene)));}
   const entryMode=raw.mode==='route'?'route':'place';
   const entryStart=places[raw.start]?raw.start:5,entryEnd=places[raw.end]?raw.end:25;
   const entryRoute=entryMode==='route'&&raw.sen===sen&&!!raw.metDorothy===metDorothy?(directions(entryStart,entryStart===17&&entryEnd!==17?9:entryEnd)||[]):[];
@@ -1158,8 +1110,8 @@ function restoreHistoryEntry(raw){
     scrollY:Math.max(0,Number(raw.scrollY)||0),detailScroll:Math.max(0,Number(raw.detailScroll)||0),bookScroll:Math.max(0,Number(raw.bookScroll)||0),
     trailPicking:typeof raw.trailPicking==='boolean'?raw.trailPicking:true,
     trailWardOrigin:wardRooms().has(raw.trailWardOrigin)?raw.trailWardOrigin:'desk',
-    roomList:list,roomIndex:Math.max(0,Math.min(Number(raw.roomIndex)||0,list.length-1)),
-    roomOwner:raw.roomOwner??null,roomTarget:deserializeTarget(raw.roomTarget),localHint:String(raw.localHint||''),
+    roomList:list,roomIndex:histIndex,
+    roomOwner:raw.roomOwner??null,roomTarget:histTarget,localHint:String(raw.localHint||''),
     doorVisit:sanitizeDoorVisit(raw.doorVisit),chosen:Number.isInteger(raw.chosen)?raw.chosen:-1,
     npc:Array.isArray(raw.npc)&&raw.npc.length===2?raw.npc:null,
     chosenPoint:validPoint(raw.chosenPoint)?raw.chosenPoint:null,focusMap:!!raw.focusMap,
@@ -1256,6 +1208,10 @@ function restoreSavedState(){
         list=[...expected];
         idx=roomTarget.ward?Math.max(0,roomTarget.ward.findIndex(s=>s.key===saved.activePart)):Math.max(0,list.indexOf(oldScene));
       }
+    }else if(list.length){
+      const oldScene=list[Math.max(0,Math.min(idx,list.length-1))];
+      list=[...new Set(list.map(primaryScene))];
+      idx=Math.max(0,list.indexOf(primaryScene(oldScene)));
     }
     if(!list.length){list=[...places[selected].scenes];idx=0;roomTarget=null;}
     roomList=list;
