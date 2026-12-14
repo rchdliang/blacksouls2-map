@@ -770,7 +770,8 @@ function drawPlan(){
   for(const v of [doorVisit?.original,doorVisit?.trip.point,arrival?.point,...entries])if(v){
     const [x,y]=xy(...v);reserved.push({x:x-8,y:y-8,w:16,h:16});
   }
-  labelHits=paintPinLabels(ctx,labels,w,h,reserved);
+  const mapBox={x:ox+frame[0]*scale,y:oy+frame[1]*scale,w:frame[2]*scale,h:frame[3]*scale};
+  labelHits=paintPinLabels(ctx,labels,w,h,reserved,mapBox);
   scheduleSaveState();
 }
 function selectFeature(i,point=null){chosen=i;chosenPoint=point;arrival=null;$('feature').value=String(i);updateFeature();drawPlan();}

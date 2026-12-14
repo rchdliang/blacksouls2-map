@@ -120,7 +120,7 @@ function paintFogBoundary(ctx,zone,w,ox,oy,scale){
   }
   ctx.strokeStyle='#ffd4ac';ctx.lineWidth=Math.min(.16,1.4/scale);ctx.stroke(outline);ctx.restore();
 }
-function paintPinLabels(ctx,items,w,h,reserved){
+function paintPinLabels(ctx,items,w,h,reserved,mapBox=null){
   ctx.save();ctx.textAlign='left';ctx.textBaseline='middle';
   const used=[...reserved],hits=[];
   function linesFor(text,maxWidth){
@@ -131,6 +131,12 @@ function paintPinLabels(ctx,items,w,h,reserved){
     }
     if(line)lines.push(line);return lines;
   }
+  function overlapArea(b){
+    if(!mapBox)return 0;
+    const ix=Math.max(0,Math.min(b.x+b.w,mapBox.x+mapBox.w)-Math.max(b.x,mapBox.x));
+    const iy=Math.max(0,Math.min(b.y+b.h,mapBox.y+mapBox.h)-Math.max(b.y,mapBox.y));
+    return ix*iy;
+  }
   for(const item of items){
     if(item.x<0||item.y<0||item.x>w||item.y>h)continue;
     const titleFont='600 12px "Microsoft YaHei", sans-serif',noteFont='11px "Microsoft YaHei", sans-serif';
@@ -139,16 +145,34 @@ function paintPinLabels(ctx,items,w,h,reserved){
     ctx.font=noteFont;
     const note=linesFor(item.condition||'',maxWidth),noteWidth=Math.max(0,...note.map(t=>ctx.measureText(t).width));
     const tw=Math.ceil(Math.max(titleWidth,noteWidth))+12,th=8+title.length*14+note.length*14;
-    const offsets=[[9,-th/2],[-tw-9,-th/2],[-tw/2,-th-12],[-tw/2,12],
-      [-tw+9,-th-20],[-9,20],[-tw/2,-th-38],[-tw/2,38]];
-    function candidate(dx,dy){
+    const nearLeft=mapBox&&item.x-mapBox.x<=36;
+    const nearRight=mapBox&&mapBox.x+mapBox.w-item.x<=36;
+    const nearTop=mapBox&&item.y-mapBox.y<=28;
+    const nearBottom=mapBox&&mapBox.y+mapBox.h-item.y<=28;
+    const primary=nearLeft?[[-tw-9,-th/2],[9,-th/2],[-tw/2,-th-12],[-tw/2,12]]:
+      nearRight?[[9,-th/2],[-tw-9,-th/2],[-tw/2,-th-12],[-tw/2,12]]:
+      nearTop?[[-tw/2,-th-12],[-tw/2,12],[9,-th/2],[-tw-9,-th/2]]:
+      nearBottom?[[-tw/2,12],[-tw/2,-th-12],[9,-th/2],[-tw-9,-th/2]]:
+      [[9,-th/2],[-tw-9,-th/2],[-tw/2,-th-12],[-tw/2,12]];
+    const offsets=[...primary,
+      nearLeft?[-tw+9,-th-20]:[-9,-th-20],
+      nearLeft?[-9,-th-20]:[-tw+9,-th-20],
+      nearLeft?[-tw+9,20]:[-9,20],
+      nearLeft?[-9,20]:[-tw+9,20],
+      [-tw/2,-th-38],[-tw/2,38]];
+    function candidate(dx,dy,allowSelf=false){
       const x=Math.min(w-tw-2,Math.max(2,item.x+dx)),y=Math.min(h-th-2,Math.max(2,item.y+dy));
+      if(!allowSelf&&item.x>=x-3&&item.x<=x+tw+3&&item.y>=y-3&&item.y<=y+th+3)return null;
       if(used.some(b=>x<b.x+b.w+3&&x+tw+3>b.x&&y<b.y+b.h+2&&y+th+2>b.y))return null;
       if(items.some(other=>other!==item&&(other.x!==item.x||other.y!==item.y)&&other.x>=x-3&&other.x<=x+tw+3&&other.y>=y-3&&other.y<=y+th+3))return null;
       return {x,y,w:tw,h:th,index:item.index};
     }
-    let box=null;
-    for(const [dx,dy] of offsets){box=candidate(dx,dy);if(box)break;}
+    let box=null,bestScore=Infinity;
+    offsets.forEach(([dx,dy],rank)=>{
+      const b=candidate(dx,dy);if(!b)return;
+      const score=overlapArea(b)/(tw*th)*100+rank;
+      if(score<bestScore){bestScore=score;box=b;}
+    });
     if(!box&&(item.door||item.inlet)){
       // Crowded entrances (including distinct outcomes at one tile) may need
       // a longer leader. Pick the nearest remaining space on the viewport.
@@ -156,9 +180,12 @@ function paintPinLabels(ctx,items,w,h,reserved){
       for(let y=2;y<=h-th-2;y+=8)for(let x=2;x<=w-tw-2;x+=12){
         const distance=Math.hypot(Math.max(x-item.x,0,item.x-x-tw),Math.max(y-item.y,0,item.y-y-th));
         if(distance>=best)continue;
-        const b=candidate(x-item.x,y-item.y);if(b){best=distance;box=b;}
+        const b=candidate(x-item.x,y-item.y);if(!b)continue;
+        const cost=distance+overlapArea(b)/(tw*th)*24;
+        if(cost<best){best=cost;box=b;}
       }
     }
+    if(!box)for(const [dx,dy] of offsets){box=candidate(dx,dy,true);if(box)break;}
     if(!box)continue;
     const {x,y}=box;used.push(box);hits.push(box);
     ctx.strokeStyle='#e8dbaf';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(item.x,item.y);
